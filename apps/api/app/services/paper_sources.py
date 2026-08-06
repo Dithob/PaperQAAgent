@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import html
 import asyncio
+import html
 import re
 import time
 import xml.etree.ElementTree as ET
@@ -15,7 +15,6 @@ import httpx
 from app.core.config import Settings
 from app.models.schemas import PaperSearchResult, PaperSource, SourceIds, SourceStatus
 from app.services.storage import normalize_doi, normalize_title
-
 
 SourceFilter = Literal["all", "openalex", "semantic_scholar", "crossref", "arxiv"]
 
@@ -37,6 +36,7 @@ class SearchOutcome:
 
 _SEARCH_CACHE: dict[tuple, tuple[float, SearchOutcome]] = {}
 _SEARCH_CACHE_TTL_SECONDS = 300
+_SEARCH_CACHE_MAX_ENTRIES = 256
 
 
 class PaperSourceAdapter:
@@ -282,6 +282,7 @@ class PaperSearchService:
         cache_key = (query.strip().lower(), year_from, year_to, source, limit, has_pdf)
         cached = _SEARCH_CACHE.get(cache_key)
         now = time.monotonic()
+        _prune_search_cache(now)
         if cached and now - cached[0] < _SEARCH_CACHE_TTL_SECONDS:
             return cached[1]
 
@@ -292,29 +293,34 @@ class PaperSearchService:
             limit=min(limit, self.settings.max_search_results_per_source),
             has_pdf=has_pdf,
         )
-        selected = self.adapters.values() if source == "all" else [self.adapters[source]]
+        selected = list(self.adapters.values()) if source == "all" else [self.adapters[source]]
         timeout = httpx.Timeout(self.settings.request_timeout_seconds)
         async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
-            source_results: list[PaperSearchResult] = []
-            sources_status: list[SourceStatus] = []
-            for adapter in selected:
-                start = time.perf_counter()
-                results, error = await self._search_adapter_with_retry(client, adapter, params)
-                elapsed_ms = int((time.perf_counter() - start) * 1000)
-                source_results.extend(results)
-                sources_status.append(
-                    SourceStatus(
-                        source=adapter.source,
-                        ok=error is None,
-                        count=len(results),
-                        error=error,
-                        elapsed_ms=elapsed_ms,
-                    )
-                )
+            outcomes = await asyncio.gather(
+                *(self._search_one(client, adapter, params) for adapter in selected)
+            )
+            source_results = [result for outcome in outcomes for result in outcome[0]]
+            sources_status = [outcome[1] for outcome in outcomes]
             deduped = dedupe_results(_filter_pdf(source_results, has_pdf))[:limit]
             outcome = SearchOutcome(results=deduped, sources_status=sources_status)
             _SEARCH_CACHE[cache_key] = (now, outcome)
             return outcome
+
+    async def _search_one(
+        self,
+        client: httpx.AsyncClient,
+        adapter: PaperSourceAdapter,
+        params: SearchParams,
+    ) -> tuple[list[PaperSearchResult], SourceStatus]:
+        started = time.perf_counter()
+        results, error = await self._search_adapter_with_retry(client, adapter, params)
+        return results, SourceStatus(
+            source=adapter.source,
+            ok=error is None,
+            count=len(results),
+            error=error,
+            elapsed_ms=int((time.perf_counter() - started) * 1000),
+        )
 
     async def _search_adapter_with_retry(
         self,
@@ -332,6 +338,20 @@ class PaperSearchService:
                     await asyncio.sleep(0.25 * (attempt + 1))
         assert last_error is not None
         return [], f"{type(last_error).__name__}: {last_error}"
+
+
+def _prune_search_cache(now: float) -> None:
+    expired = [
+        key for key, (created_at, _) in _SEARCH_CACHE.items()
+        if now - created_at >= _SEARCH_CACHE_TTL_SECONDS
+    ]
+    for key in expired:
+        _SEARCH_CACHE.pop(key, None)
+    if len(_SEARCH_CACHE) <= _SEARCH_CACHE_MAX_ENTRIES:
+        return
+    oldest = sorted(_SEARCH_CACHE.items(), key=lambda item: item[1][0])
+    for key, _ in oldest[: len(_SEARCH_CACHE) - _SEARCH_CACHE_MAX_ENTRIES]:
+        _SEARCH_CACHE.pop(key, None)
 
 
 def dedupe_results(results: list[PaperSearchResult]) -> list[PaperSearchResult]:

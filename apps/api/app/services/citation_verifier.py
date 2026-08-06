@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from app.models.schemas import EvidencePacket
+from app.models.schemas import EvidencePacket, GroundedAnswer
 
 
 @dataclass(frozen=True)
@@ -15,6 +15,51 @@ class CitationVerification:
 
 
 class CitationVerifier:
+    def verify_claims(
+        self, answer: GroundedAnswer, packet: EvidencePacket, strict: bool
+    ) -> CitationVerification:
+        evidence = {item.chunk_id: item for item in packet.items}
+        if answer.abstained:
+            return CitationVerification(
+                ok=True,
+                cited_pages=[],
+                missing_citations=False,
+                detail="Answer explicitly abstained because the evidence was insufficient.",
+            )
+        if not answer.claims:
+            return CitationVerification(
+                ok=False,
+                cited_pages=[],
+                missing_citations=True,
+                detail="Structured answer did not contain any grounded claims.",
+            )
+        missing = [
+            claim.text
+            for claim in answer.claims
+            if not claim.evidence_chunk_ids
+            or any(chunk_id not in evidence for chunk_id in claim.evidence_chunk_ids)
+        ]
+        if missing:
+            return CitationVerification(
+                ok=False,
+                cited_pages=[],
+                missing_citations=True,
+                detail=f"{len(missing)} claims were not grounded in the evidence packet.",
+            )
+        cited_pages = sorted(
+            {
+                evidence[chunk_id].page_number
+                for claim in answer.claims
+                for chunk_id in claim.evidence_chunk_ids
+            }
+        )
+        return CitationVerification(
+            ok=True,
+            cited_pages=cited_pages,
+            missing_citations=False,
+            detail="Every structured claim is linked to retrieved evidence chunks.",
+        )
+
     def verify(self, answer: str, packet: EvidencePacket, strict: bool) -> CitationVerification:
         cited_pages = sorted({int(match) for match in re.findall(r"\[p\.(\d+)\]", answer)})
         evidence_pages = {item.page_number for item in packet.items}

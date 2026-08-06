@@ -5,8 +5,8 @@ from fastapi import Depends
 from app.core.config import Settings, get_settings
 from app.services.database import get_repository
 from app.services.import_service import PaperImportService
-from app.services.paper_sources import PaperSearchService
 from app.services.paper_agent import PaperChatAgent
+from app.services.paper_sources import PaperSearchService
 from app.services.pdf_service import PdfService
 from app.services.qa_agent import PaperQaAgent
 from app.services.storage import PaperRepository

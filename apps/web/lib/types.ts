@@ -182,6 +182,13 @@ export type LLMProviderId =
   | "qwen"
   | "moonshot"
   | "zhipu"
+  | "doubao"
+  | "hunyuan"
+  | "minimax"
+  | "siliconflow"
+  | "stepfun"
+  | "xai"
+  | "mistral"
   | "openrouter"
   | "ollama"
   | "custom_openai";

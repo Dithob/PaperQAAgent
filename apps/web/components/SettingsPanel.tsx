@@ -6,6 +6,7 @@ import { getLlmProviderTemplates, testLlmConfig } from "../lib/api";
 import type { LLMConfig, LLMProviderId, LLMProviderTemplate } from "../lib/types";
 
 const STORAGE_KEY = "qaagent.llmConfig.v1";
+const PERSIST_KEYS = process.env.NEXT_PUBLIC_PERSIST_LLM_KEYS === "true";
 
 type Props = {
   open: boolean;
@@ -46,7 +47,10 @@ export function SettingsPanel({ open, onClose, onConfigChange, onNotice }: Props
 
   function updateConfig(next: LLMConfig) {
     setConfig(next);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(PERSIST_KEYS ? next : { ...next, api_key: "" })
+    );
     onConfigChange(isUsable(next, templates) ? next : null);
   }
 
@@ -212,7 +216,12 @@ function loadSavedConfig(): LLMConfig | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) as LLMConfig : null;
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as LLMConfig;
+    if (PERSIST_KEYS) return saved;
+    const sanitized = { ...saved, api_key: "" };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+    return sanitized;
   } catch {
     return null;
   }

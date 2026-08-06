@@ -28,6 +28,8 @@ def utcnow() -> datetime:
 
 
 class PaperRepository(Protocol):
+    async def delete_paper(self, paper_id: UUID) -> None: ...
+
     async def upsert_paper_from_result(self, result: PaperSearchResult) -> Paper: ...
 
     async def create_uploaded_paper(
@@ -61,6 +63,15 @@ class PaperRepository(Protocol):
     ) -> None: ...
 
     async def set_parse_status(self, paper_id: UUID, status: str) -> None: ...
+
+    async def set_embedding_metadata(
+        self,
+        paper_id: UUID,
+        provider: str,
+        model: str,
+        dimensions: int,
+        version: str,
+    ) -> None: ...
 
     async def search_chunks(self, paper_id: UUID, query: str, limit: int) -> list[TextChunk]: ...
 
@@ -160,6 +171,28 @@ class InMemoryPaperRepository:
         self.papers[paper.id] = paper
         return paper
 
+    async def delete_paper(self, paper_id: UUID) -> None:
+        self.papers.pop(paper_id, None)
+        self.assets.pop(paper_id, None)
+        chunk_ids = {chunk.id for chunk in self.chunks.pop(paper_id, [])}
+        self.pages.pop(paper_id, None)
+        for chunk_id in chunk_ids:
+            self.embeddings.pop(chunk_id, None)
+        session_ids = {
+            session_id
+            for session_id, session in self.qa_sessions.items()
+            if session.paper_id == paper_id
+        }
+        for session_id in session_ids:
+            self.qa_sessions.pop(session_id, None)
+        self.qa_messages = [item for item in self.qa_messages if item["paper_id"] != paper_id]
+        self.agent_runs = {
+            run_id: run for run_id, run in self.agent_runs.items() if run.paper_id != paper_id
+        }
+        self.agent_run_steps = [
+            step for step in self.agent_run_steps if step.run_id in self.agent_runs
+        ]
+
     async def create_uploaded_paper(
         self,
         title: str,
@@ -234,8 +267,11 @@ class InMemoryPaperRepository:
         chunks: list[TextChunk],
         embeddings: dict[UUID, list[float]],
     ) -> None:
+        old_chunk_ids = {chunk.id for chunk in self.chunks.get(paper_id, [])}
         self.pages[paper_id] = pages
         self.chunks[paper_id] = chunks
+        for chunk_id in old_chunk_ids - set(embeddings):
+            self.embeddings.pop(chunk_id, None)
         for chunk_id, embedding in embeddings.items():
             self.embeddings[chunk_id] = embedding
         await self.set_parse_status(paper_id, "ready")
@@ -243,6 +279,25 @@ class InMemoryPaperRepository:
     async def set_parse_status(self, paper_id: UUID, status: str) -> None:
         paper = self.papers[paper_id]
         self.papers[paper_id] = paper.model_copy(update={"parse_status": status, "updated_at": utcnow()})
+
+    async def set_embedding_metadata(
+        self,
+        paper_id: UUID,
+        provider: str,
+        model: str,
+        dimensions: int,
+        version: str,
+    ) -> None:
+        paper = self.papers[paper_id]
+        self.papers[paper_id] = paper.model_copy(
+            update={
+                "embedding_provider": provider,
+                "embedding_model": model,
+                "embedding_dimensions": dimensions,
+                "embedding_version": version,
+                "updated_at": utcnow(),
+            }
+        )
 
     async def search_chunks(self, paper_id: UUID, query: str, limit: int) -> list[TextChunk]:
         query_embedding = stable_embedding(query, self.embedding_dimensions)

@@ -13,6 +13,10 @@ CREATE TABLE IF NOT EXISTS papers (
   pdf_path TEXT,
   parse_status TEXT NOT NULL DEFAULT 'metadata_only',
   source_ids JSONB NOT NULL DEFAULT '{}'::jsonb,
+  embedding_provider TEXT,
+  embedding_model TEXT,
+  embedding_dimensions INTEGER,
+  embedding_version TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -62,7 +66,7 @@ CREATE TABLE IF NOT EXISTS text_chunks (
   bbox JSONB,
   text TEXT NOT NULL,
   token_count INTEGER NOT NULL DEFAULT 0,
-  embedding vector(384),
+  embedding vector(1024),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

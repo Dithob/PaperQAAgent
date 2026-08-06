@@ -2,7 +2,6 @@ from app.core.config import Settings
 from app.services.postgres_storage import PostgresPaperRepository
 from app.services.storage import InMemoryPaperRepository, PaperRepository
 
-
 _memory_repository: InMemoryPaperRepository | None = None
 _postgres_repository: PostgresPaperRepository | None = None
 

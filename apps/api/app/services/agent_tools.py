@@ -5,7 +5,14 @@ from uuid import UUID
 
 from fastapi import UploadFile
 
-from app.models.schemas import AskPaperResponse, ImportPaperRequest, LLMConfig, PaperDetail, PaperSearchResult, TextChunk
+from app.models.schemas import (
+    AskPaperResponse,
+    ImportPaperRequest,
+    LLMConfig,
+    PaperDetail,
+    PaperSearchResult,
+    TextChunk,
+)
 from app.services.import_service import PaperImportService
 from app.services.paper_sources import PaperSearchService, SourceFilter
 from app.services.pdf_service import PdfService

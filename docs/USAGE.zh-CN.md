@@ -15,7 +15,7 @@ QAAgent 是一个用于论文搜索、PDF 阅读和论文问答的 Web 应用。
 - 点击问答证据后跳转到 PDF 对应页并高亮相关区域。
 - 在设置面板中选择 LLM 服务商、模型、base URL、temperature 和 max tokens。
 - API Key 保存在浏览器本地，不写入后端数据库。
-- 支持 OpenAI、Azure OpenAI、Anthropic、Gemini、DeepSeek、Qwen、Moonshot/Kimi、Zhipu、OpenRouter、Ollama 和自定义 OpenAI-compatible 服务。
+- 支持 OpenAI、Azure OpenAI、Anthropic、Gemini、DeepSeek、Qwen、Moonshot/Kimi、Zhipu GLM、火山方舟 Doubao、腾讯混元 Hunyuan、MiniMax、硅基流动 SiliconFlow、阶跃星辰 StepFun、xAI Grok、Mistral、OpenRouter、Ollama 和自定义 OpenAI-compatible 服务。
 
 ## 2. 目录说明
 
@@ -65,6 +65,8 @@ SEMANTIC_SCHOLAR_API_KEY=
 ```
 
 默认 `STORAGE_BACKEND=memory`，不需要数据库即可试用。重启后内存中的论文元数据和问答记录会丢失，但 `storage/pdfs/` 中的 PDF 文件仍会保留。
+
+Embedding 默认使用阿里云百炼的 `qwen3.7-text-embedding`（1024 维），需要设置 `EMBEDDING_API_KEY`。也可以在 `.env` 中切换其它 OpenAI 兼容厂商（`openai`、`siliconflow`、`zhipu`、`openrouter`、`custom_openai`）或本机 Ollama（`ollama`，无需 Key）。`EMBEDDING_DIMENSIONS` 必须与数据库 vector 维度一致；使用 PostgreSQL 时当前 schema 为 1024 维，改用其它维度的模型需要迁移 `infra/migrations/*.sql` 并重新索引。
 
 ## 5. 启动后端
 
@@ -165,6 +167,13 @@ API Key 只保存在浏览器 `localStorage`，每次提问时随请求临时发
 - Qwen / DashScope
 - Moonshot / Kimi
 - Zhipu GLM
+- 火山方舟 Doubao / Seed
+- 腾讯混元 Hunyuan
+- MiniMax
+- 硅基流动 SiliconFlow
+- 阶跃星辰 StepFun
+- xAI Grok
+- Mistral
 - OpenRouter
 - Ollama / Local
 - Custom OpenAI-compatible endpoint
@@ -173,6 +182,17 @@ API Key 只保存在浏览器 `localStorage`，每次提问时随请求临时发
 
 `.env` 中的 `OPENAI_API_KEY` 和 `OPENAI_CHAT_MODEL` 仍可作为服务端开发兜底配置。
 
+除了 OpenAI 兜底，也可以在 `.env` 中配置任意厂商的服务端默认 LLM（前端未传入 `llm_config` 时生效）：
+
+```env
+LLM_PROVIDER=qwen
+LLM_MODEL=qwen3.7-plus
+LLM_API_KEY=sk-...
+LLM_BASE_URL=
+LLM_API_VERSION=
+```
+
+`LLM_PROVIDER` 取值与设置面板一致（`deepseek`、`qwen`、`zhipu`、`doubao`、`hunyuan`、`minimax`、`siliconflow`、`stepfun`、`xai`、`mistral`、`moonshot`、`openrouter`、`ollama` 等）；不填 `LLM_MODEL` 时使用该厂商的默认模型；`LLM_PROVIDER=openai` 时 Key 回退到 `OPENAI_API_KEY`。
 ## 11. 向论文提问
 
 1. 确认当前论文状态为 `ready`。

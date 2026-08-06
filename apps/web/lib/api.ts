@@ -100,7 +100,8 @@ export async function askPaper(id: string, question: string, llmConfig?: LLMConf
 
 export async function streamAgentChat(
   payload: AgentChatRequest,
-  onEvent: (event: AgentChatEvent) => void
+  onEvent: (event: AgentChatEvent) => void,
+  signal?: AbortSignal
 ): Promise<void> {
   const response = await fetch(`${API_URL}/api/agent/chat/stream`, {
     method: "POST",
@@ -108,7 +109,8 @@ export async function streamAgentChat(
     body: JSON.stringify({
       ...payload,
       llm_config: payload.llm_config || undefined
-    })
+    }),
+    signal
   });
   if (!response.ok || !response.body) {
     const detail = await response.text().catch(() => response.statusText);
@@ -140,8 +142,10 @@ export async function listAgentSessions(paperId: string): Promise<AgentSession[]
   return parseJson<AgentSession[]>(response);
 }
 
-export async function listAgentMessages(sessionId: string): Promise<ChatMessage[]> {
-  const response = await fetch(`${API_URL}/api/agent/sessions/${sessionId}/messages`);
+export async function listAgentMessages(sessionId: string, paperId: string): Promise<ChatMessage[]> {
+  const response = await fetch(
+    `${API_URL}/api/agent/sessions/${sessionId}/messages?paper_id=${encodeURIComponent(paperId)}`
+  );
   const payload = await parseJson<Array<ChatMessage & { citations?: unknown }>>(response);
   return payload.map((message) => ({
     role: message.role,

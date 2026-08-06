@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from uuid import UUID, uuid4
 
-import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+from psycopg_pool import AsyncConnectionPool
 
 from app.models.schemas import (
     AgentMessage,
@@ -26,13 +26,29 @@ from app.services.storage import normalize_doi, utcnow
 class PostgresPaperRepository:
     def __init__(self, database_url: str) -> None:
         self.database_url = database_url
+        self.pool = AsyncConnectionPool(
+            conninfo=database_url,
+            kwargs={"row_factory": dict_row},
+            open=False,
+        )
+
+    async def open(self) -> None:
+        await self.pool.open()
+
+    async def close(self) -> None:
+        await self.pool.close()
+
+    async def delete_paper(self, paper_id: UUID) -> None:
+        async with self._connect() as conn:
+            await conn.execute("DELETE FROM papers WHERE id = %s", (paper_id,))
+            await conn.commit()
 
     async def upsert_paper_from_result(self, result: PaperSearchResult) -> Paper:
         existing = await self._find_existing(result.doi, result.title)
         now = utcnow()
         if existing:
             merged_ids = _merge_source_ids(existing.source_ids, result.source_ids)
-            async with await self._connect() as conn:
+            async with self._connect() as conn:
                 row = await conn.execute(
                     """
                     UPDATE papers
@@ -65,7 +81,7 @@ class PostgresPaperRepository:
                 return _paper_from_row(await row.fetchone())
 
         paper_id = uuid4()
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             row = await conn.execute(
                 """
                 INSERT INTO papers (
@@ -103,7 +119,7 @@ class PostgresPaperRepository:
         pdf_url: str | None,
     ) -> Paper:
         now = utcnow()
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             row = await conn.execute(
                 """
                 INSERT INTO papers (
@@ -131,7 +147,7 @@ class PostgresPaperRepository:
             return _paper_from_row(await row.fetchone())
 
     async def get_paper(self, paper_id: UUID) -> PaperDetail | None:
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             paper_cursor = await conn.execute("SELECT * FROM papers WHERE id = %s", (paper_id,))
             paper_row = await paper_cursor.fetchone()
             if not paper_row:
@@ -178,7 +194,7 @@ class PostgresPaperRepository:
         byte_size: int | None,
     ) -> PdfAsset:
         now = utcnow()
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             row = await conn.execute(
                 """
                 INSERT INTO pdf_assets (id, paper_id, original_filename, storage_path, sha256, byte_size, created_at)
@@ -205,7 +221,7 @@ class PostgresPaperRepository:
         chunks: list[TextChunk],
         embeddings: dict[UUID, list[float]],
     ) -> None:
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             await conn.execute("DELETE FROM pdf_pages WHERE paper_id = %s", (paper_id,))
             await conn.execute("DELETE FROM text_chunks WHERE paper_id = %s", (paper_id,))
 
@@ -254,26 +270,50 @@ class PostgresPaperRepository:
             await conn.commit()
 
     async def set_parse_status(self, paper_id: UUID, status: str) -> None:
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             await conn.execute(
                 "UPDATE papers SET parse_status = %s, updated_at = %s WHERE id = %s",
                 (status, utcnow(), paper_id),
             )
             await conn.commit()
 
+    async def set_embedding_metadata(
+        self,
+        paper_id: UUID,
+        provider: str,
+        model: str,
+        dimensions: int,
+        version: str,
+    ) -> None:
+        async with self._connect() as conn:
+            await conn.execute(
+                """
+                UPDATE papers
+                SET embedding_provider = %s,
+                    embedding_model = %s,
+                    embedding_dimensions = %s,
+                    embedding_version = %s,
+                    updated_at = %s
+                WHERE id = %s
+                """,
+                (provider, model, dimensions, version, utcnow(), paper_id),
+            )
+            await conn.commit()
+
     async def search_chunks(self, paper_id: UUID, query: str, limit: int) -> list[TextChunk]:
         from app.core.config import get_settings
-        from app.services.embedding import stable_embedding
+        from app.services.embedding import create_embedding_provider
 
         settings = get_settings()
-        query_embedding = stable_embedding(query, settings.embedding_dimensions)
-        async with await self._connect() as conn:
+        provider = create_embedding_provider(settings)
+        query_embedding = await provider.embed_query(query)
+        async with self._connect() as conn:
             cursor = await conn.execute(
                 """
                 SELECT id, paper_id, page_number, section, bbox, text, token_count, created_at,
                        ((0.72 * (1 - (embedding <=> %s::vector))) + (0.28 * similarity(text, %s))) AS score
                 FROM text_chunks
-                WHERE paper_id = %s
+                WHERE paper_id = %s AND embedding IS NOT NULL
                 ORDER BY score DESC
                 LIMIT %s
                 """,
@@ -283,7 +323,7 @@ class PostgresPaperRepository:
         return [_chunk_from_row(row) for row in rows]
 
     async def get_chunk(self, paper_id: UUID, chunk_id: UUID) -> TextChunk | None:
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             cursor = await conn.execute(
                 """
                 SELECT id, paper_id, page_number, section, bbox, text, token_count, created_at,
@@ -306,7 +346,7 @@ class PostgresPaperRepository:
         session_id: UUID | None = None,
     ) -> UUID:
         message_id = uuid4()
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             await conn.execute(
                 """
                 INSERT INTO qa_messages (id, session_id, paper_id, role, content, citations, created_at)
@@ -319,7 +359,7 @@ class PostgresPaperRepository:
 
     async def create_qa_session(self, paper_id: UUID, title: str | None = None) -> AgentSession:
         session_id = uuid4()
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             row = await conn.execute(
                 """
                 INSERT INTO qa_sessions (id, paper_id, title, created_at)
@@ -332,13 +372,13 @@ class PostgresPaperRepository:
             return _session_from_row(await row.fetchone())
 
     async def get_qa_session(self, session_id: UUID) -> AgentSession | None:
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             cursor = await conn.execute("SELECT * FROM qa_sessions WHERE id = %s", (session_id,))
             row = await cursor.fetchone()
         return _session_from_row(row) if row else None
 
     async def list_qa_sessions(self, paper_id: UUID) -> list[AgentSession]:
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             cursor = await conn.execute(
                 """
                 SELECT * FROM qa_sessions
@@ -351,7 +391,7 @@ class PostgresPaperRepository:
         return [_session_from_row(row) for row in rows]
 
     async def list_qa_messages(self, session_id: UUID) -> list[AgentMessage]:
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             cursor = await conn.execute(
                 """
                 SELECT * FROM qa_messages
@@ -371,7 +411,7 @@ class PostgresPaperRepository:
         strict_citations: bool,
     ) -> AgentRun:
         run_id = uuid4()
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             row = await conn.execute(
                 """
                 INSERT INTO agent_runs (
@@ -392,7 +432,7 @@ class PostgresPaperRepository:
         status: str,
         error: str | None = None,
     ) -> None:
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             await conn.execute(
                 """
                 UPDATE agent_runs
@@ -412,7 +452,7 @@ class PostgresPaperRepository:
         elapsed_ms: int | None = None,
         payload: dict | None = None,
     ) -> AgentRunStep:
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             row = await conn.execute(
                 """
                 INSERT INTO agent_run_steps (
@@ -437,7 +477,7 @@ class PostgresPaperRepository:
 
     async def _find_existing(self, doi: str | None, title: str) -> Paper | None:
         normalized_doi = normalize_doi(doi)
-        async with await self._connect() as conn:
+        async with self._connect() as conn:
             if normalized_doi:
                 cursor = await conn.execute(
                     """
@@ -461,8 +501,8 @@ class PostgresPaperRepository:
             row = await cursor.fetchone()
             return _paper_from_row(row) if row else None
 
-    async def _connect(self):
-        return await psycopg.AsyncConnection.connect(self.database_url, row_factory=dict_row)
+    def _connect(self):
+        return self.pool.connection()
 
 
 def _paper_from_row(row) -> Paper:
@@ -478,6 +518,10 @@ def _paper_from_row(row) -> Paper:
         pdf_path=row.get("pdf_path"),
         parse_status=row.get("parse_status") or "metadata_only",
         source_ids=SourceIds(**(row.get("source_ids") or {})),
+        embedding_provider=row.get("embedding_provider"),
+        embedding_model=row.get("embedding_model"),
+        embedding_dimensions=row.get("embedding_dimensions"),
+        embedding_version=row.get("embedding_version"),
         created_at=row["created_at"],
         updated_at=row["updated_at"],
     )

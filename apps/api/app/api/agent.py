@@ -41,10 +41,11 @@ async def list_agent_sessions(
 @router.get("/sessions/{session_id}/messages", response_model=list[AgentMessage])
 async def list_agent_messages(
     session_id: UUID,
+    paper_id: UUID = Query(),
     repository: PaperRepository = Depends(repository_dep),
 ) -> list[AgentMessage]:
     session = await repository.get_qa_session(session_id)
-    if not session:
+    if not session or session.paper_id != paper_id:
         raise HTTPException(status_code=404, detail="Session not found.")
     return await repository.list_qa_messages(session_id)
 

@@ -1,4 +1,3 @@
-from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -18,6 +17,16 @@ def test_upload_rejects_non_pdf() -> None:
         "/api/papers/upload",
         files={"file": ("note.txt", b"hello", "text/plain")},
     )
+    assert response.status_code == 400
+
+
+def test_upload_rejects_fake_pdf_with_pdf_content_type() -> None:
+    client = TestClient(app)
+    response = client.post(
+        "/api/papers/upload",
+        files={"file": ("fake.pdf", b"not a pdf", "application/pdf")},
+    )
+
     assert response.status_code == 400
 
 
@@ -51,12 +60,35 @@ def test_openapi_contains_planned_routes() -> None:
     assert "/api/agent/sessions/{session_id}/messages" in paths
 
 
+def test_session_messages_require_paper_id() -> None:
+    client = TestClient(app)
+    response = client.get(
+        "/api/agent/sessions/00000000-0000-0000-0000-000000000001/messages"
+        "?paper_id=00000000-0000-0000-0000-000000000002"
+    )
+
+    assert response.status_code == 404
+
+
 def test_llm_provider_templates_endpoint() -> None:
     client = TestClient(app)
     response = client.get("/api/settings/llm/providers")
     assert response.status_code == 200
     providers = {item["id"] for item in response.json()}
-    assert {"openai", "anthropic", "gemini", "ollama", "custom_openai"}.issubset(providers)
+    assert {
+        "openai",
+        "anthropic",
+        "gemini",
+        "ollama",
+        "custom_openai",
+        "doubao",
+        "hunyuan",
+        "minimax",
+        "siliconflow",
+        "stepfun",
+        "xai",
+        "mistral",
+    }.issubset(providers)
 
 
 def test_llm_test_without_key_does_not_log_or_persist_secret() -> None:

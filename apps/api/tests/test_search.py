@@ -1,5 +1,5 @@
-from app.models.schemas import PaperSearchResult, SourceIds
 from app.core.config import get_settings
+from app.models.schemas import PaperSearchResult, SourceIds
 from app.services.paper_sources import PaperSearchService, dedupe_results
 
 

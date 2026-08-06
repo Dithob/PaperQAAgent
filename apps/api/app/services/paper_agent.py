@@ -8,15 +8,23 @@ from app.core.config import Settings
 from app.models.schemas import (
     AgentChatEvent,
     AgentChatRequest,
-    AgentMessage,
     AgentSession,
     AskPaperResponse,
     LLMConfig,
     PaperDetail,
 )
 from app.services.citation_verifier import CitationVerifier
-from app.services.evidence_builder import EvidenceBuilder, evidence_to_citations
-from app.services.llm_providers import answer_with_evidence
+from app.services.evidence_builder import (
+    EvidenceBuilder,
+    claims_to_citations,
+    evidence_to_citations,
+    render_grounded_answer,
+)
+from app.services.llm_providers import (
+    answer_with_evidence,
+    default_model_for_provider,
+    parse_grounded_answer,
+)
 from app.services.retrieval import RetrievalService
 from app.services.storage import PaperRepository
 
@@ -30,7 +38,14 @@ class PaperChatAgent:
         self.citation_verifier = CitationVerifier()
 
     async def stream(self, request: AgentChatRequest) -> AsyncIterator[AgentChatEvent]:
-        session = await self._session_for_request(request)
+        try:
+            session = await self._session_for_request(request)
+        except PermissionError:
+            yield AgentChatEvent(
+                event="error",
+                payload={"message": "Session does not belong to the requested paper."},
+            )
+            return
         paper = await self.repository.get_paper(request.paper_id)
         if not paper:
             yield AgentChatEvent(
@@ -185,9 +200,11 @@ class PaperChatAgent:
             return
 
         model_started = time.perf_counter()
-        selected_config = request.llm_config or self._env_openai_config()
+        selected_config = request.llm_config or self._env_llm_config()
         yield self._tool_event(run_id, session.id, "tool_started", "answer_with_citations", "基于证据调用回答模型")
         history = await self._history_summary(session.id)
+        structured_answer = None
+        structured_verification = None
         if selected_config:
             result = await answer_with_evidence(selected_config, paper, packet, history)
             answer = result.content
@@ -196,6 +213,16 @@ class PaperChatAgent:
             usage = result.usage
             finish_reason = result.finish_reason
             confidence = min(0.92, 0.5 + (len(packet.items) * 0.05))
+            try:
+                structured_answer = parse_grounded_answer(result.content)
+                structured_verification = self.citation_verifier.verify_claims(
+                    structured_answer, packet, request.strict_citations
+                )
+                if structured_verification.ok:
+                    answer = render_grounded_answer(packet, structured_answer)
+                    citations = claims_to_citations(packet, structured_answer)
+            except ValueError:
+                structured_answer = None
         else:
             answer = self._local_answer(packet)
             provider = "local"
@@ -222,8 +249,17 @@ class PaperChatAgent:
 
         verify_started = time.perf_counter()
         yield self._tool_event(run_id, session.id, "tool_started", "citation_verifier", "检查答案是否包含页码引用")
-        verification = self.citation_verifier.verify(answer, packet, request.strict_citations)
-        abstained = False
+        abstained = bool(
+            structured_answer
+            and structured_answer.abstained
+            and structured_verification
+            and structured_verification.ok
+        )
+        verification = (
+            structured_verification
+            if structured_verification and structured_verification.ok
+            else self.citation_verifier.verify(answer, packet, request.strict_citations)
+        )
         if request.strict_citations and not verification.ok:
             answer = self._strict_fallback(packet, verification.detail)
             verification = self.citation_verifier.verify(answer, packet, request.strict_citations)
@@ -276,6 +312,8 @@ class PaperChatAgent:
         if request.session_id:
             session = await self.repository.get_qa_session(request.session_id)
             if session:
+                if session.paper_id != request.paper_id:
+                    raise PermissionError("Session does not belong to the requested paper.")
                 return session
         title = _trim_title(request.message)
         return await self.repository.create_qa_session(request.paper_id, title)
@@ -285,13 +323,26 @@ class PaperChatAgent:
         recent = messages[-6:]
         return "\n".join(f"{message.role}: {_trim(message.content, 300)}" for message in recent)
 
-    def _env_openai_config(self) -> LLMConfig | None:
-        if not self.settings.openai_api_key:
+    def _env_llm_config(self) -> LLMConfig | None:
+        provider = self.settings.llm_provider or "openai"
+        api_key = self.settings.llm_api_key
+        if provider == "openai" and not api_key:
+            api_key = self.settings.openai_api_key
+        if not api_key:
+            return None
+        model = self.settings.llm_model
+        if not model and provider == "openai":
+            model = self.settings.openai_chat_model or "gpt-5.6-terra"
+        if not model:
+            model = default_model_for_provider(provider)
+        if not model:
             return None
         return LLMConfig(
-            provider="openai",
-            model=self.settings.openai_chat_model or "gpt-4.1-mini",
-            api_key=self.settings.openai_api_key,
+            provider=provider,
+            model=model,
+            api_key=api_key,
+            base_url=self.settings.llm_base_url,
+            api_version=self.settings.llm_api_version,
         )
 
     @staticmethod

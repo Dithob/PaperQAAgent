@@ -4,7 +4,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
-
 ParseStatus = Literal["metadata_only", "queued", "parsing", "ready", "failed"]
 PaperSource = Literal["openalex", "semantic_scholar", "crossref", "arxiv", "upload", "pdf_url"]
 ReasoningLevel = Literal["fast", "balanced", "deep"]
@@ -78,6 +77,10 @@ class Paper(BaseModel):
     pdf_path: str | None = None
     parse_status: ParseStatus = "metadata_only"
     source_ids: SourceIds = Field(default_factory=SourceIds)
+    embedding_provider: str | None = None
+    embedding_model: str | None = None
+    embedding_dimensions: int | None = None
+    embedding_version: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -150,6 +153,13 @@ LLMProviderId = Literal[
     "qwen",
     "moonshot",
     "zhipu",
+    "doubao",
+    "hunyuan",
+    "minimax",
+    "siliconflow",
+    "stepfun",
+    "xai",
+    "mistral",
     "openrouter",
     "ollama",
     "custom_openai",
@@ -274,6 +284,17 @@ class EvidencePacket(BaseModel):
     paper_id: UUID
     question: str
     items: list[EvidenceItem] = Field(default_factory=list)
+
+
+class AnswerClaim(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    evidence_chunk_ids: list[UUID] = Field(min_length=1, max_length=8)
+
+
+class GroundedAnswer(BaseModel):
+    summary: str = Field(default="", max_length=4000)
+    claims: list[AnswerClaim] = Field(default_factory=list, max_length=20)
+    abstained: bool = False
 
 
 class AgentChatRequest(BaseModel):

@@ -4,7 +4,7 @@
 
 这是一份面向后续开发者的项目交接文档，记录 QAAgent 的产品目标、当前架构、业务流程、Agent/RAG 数据边界、配置方式、已实现能力、已知限制和下一步工作。
 
-项目根目录：`D:\ProjectFiles\notebook\QAAgent`
+项目根目录：`D:\TestProjects\PaperQAAgent`
 
 ## 一、项目定位
 
@@ -28,9 +28,9 @@ QAAgent 是一个面向个人或小组的论文研究助手 Web 应用，目标�
 - DOI、arXiv ID、Semantic Scholar ID、OpenAlex ID、PDF URL 导入。
 - 本地 PDF 上传和本地对象目录保存。
 - PyMuPDF 文本、页码、章节和 bbox 提取。
-- 本地确定性 embedding + 关键词/向量混合召回。
 - 当前论文范围内的聊天式 Agent 问答。
-- 多 LLM Provider 模板和浏览器本地 API Key 配置。
+- 可配置 embedding：默认阿里百炼 `qwen3.7-text-embedding`（原生 DashScope API，1024 维，已线上验证），另支持 OpenAI、硅基流动、智谱、OpenRouter、自定义 OpenAI 兼容端点和本机 Ollama；检索为 embedding + 关键词混合召回。
+- 18 个 LLM Provider 模板（OpenAI/Azure/Anthropic/Gemini/DeepSeek/Qwen/Kimi/Zhipu/Doubao/Hunyuan/MiniMax/SiliconFlow/StepFun/xAI/Mistral/OpenRouter/Ollama/自定义）和浏览器本地 API Key 配置。
 - 回答引用、页码和证据卡片。
 - PDF 阅读器分页、缩放、高清 canvas 和引用位置高亮。
 - 左侧论文库和右侧 PDF 阅读器都支持隐藏、显示和拖拽调宽。
@@ -52,6 +52,7 @@ QAAgent/
     app/api/                HTTP 路由
     app/models/             Pydantic 请求/响应模型
     app/services/           搜索、导入、PDF、检索、Agent、LLM、存储服务
+    app/cli.py              qaagent-reindex 等命令行入口
     tests/                  后端单元和接口测试
   apps/web/                 Next.js 前端
     app/page.tsx            主工作台和左右面板布局
@@ -60,6 +61,7 @@ QAAgent/
     lib/api.ts              浏览器 API 客户端和 SSE 解析
     lib/types.ts            前端类型
   infra/init.sql            PostgreSQL + pgvector 表结构
+  infra/migrations/         版本化 SQL migration（schema_migrations 跟踪）
   storage/pdfs/             本地 PDF 文件目录
   docs/USAGE.zh-CN.md       中文使用手册
   README.md                 项目简介和启动说明
@@ -78,16 +80,16 @@ flowchart TD
   D --> G[创建 paper 记录]
   F --> G
   G --> H[PyMuPDF 解析页面和文本块]
-  H --> I[保存 pdf_pages / text_chunks / embeddings]
-  I --> J[论文状态 ready]
-  J --> K[Agent 聊天框输入问题]
-  K --> L[Planner 判断 scope 和 reasoning level]
-  L --> M[retrieve_passages 混合召回]
-  M --> N[Evidence Builder 生成证据包]
-  N --> O[LLM 或本地降级回答]
-  O --> P[Citation Verifier 校验页码引用]
-  P --> Q[SSE 返回步骤、答案和 citations]
-  Q --> R[点击引用跳转 PDF 页和 bbox]
+ H --> I[保存 pdf_pages / text_chunks / embeddings]
+ I --> J[论文状态 ready]
+ J --> K[Agent 聊天框输入问题]
+ K --> L[Planner 判断 scope 和 reasoning level]
+ L --> M[retrieve_passages 混合召回]
+ M --> N[Evidence Builder 生成证据包]
+ N --> O[LLM 或本地降级回答]
+ O --> P[Citation Verifier 校验页码引用]
+ P --> Q[SSE 返回步骤、答案和 citations]
+ Q --> R[点击引用跳转 PDF 页和 bbox]
 ```
 
 ### 前端布局
@@ -117,7 +119,7 @@ flowchart TD
 2. 创建 `agent_run` 并发送 `run_started`。
 3. Planner 记录当前任务范围和 reasoning level。
 4. RetrievalService 根据问题和 reasoning level 计算召回计划。
-5. Repository 进行确定性 embedding + 关键词混合检索。
+5. Repository 使用配置的 embedding provider（默认 DashScope 原生 API）进行向量召回，并与关键词混合检索。
 6. EvidenceBuilder 把 chunks 转成证据包。
 7. 如果没有证据，返回拒答/证据不足。
 8. 如果有 LLM 配置，调用 Provider；否则使用本地证据摘要回答。
@@ -214,7 +216,7 @@ GET  /api/agent/sessions/{session_id}/messages
   "top_k": 8,
   "llm_config": {
     "provider": "deepseek",
-    "model": "deepseek-chat",
+    "model": "deepseek-v4-flash",
     "api_key": "临时 key",
     "base_url": "https://api.deepseek.com/v1",
     "options": {
@@ -256,6 +258,13 @@ GET  /health
 - Qwen / DashScope
 - Moonshot / Kimi
 - Zhipu GLM
+- Doubao / Volcano Ark
+- Tencent Hunyuan
+- MiniMax
+- SiliconFlow
+- StepFun
+- xAI Grok
+- Mistral
 - OpenRouter
 - Ollama / Local
 - Custom OpenAI-compatible
@@ -291,7 +300,7 @@ DATABASE_URL=postgresql://qaagent:qaagent@localhost:5432/qaagent
 - `agent_runs`
 - `agent_run_steps`
 
-初始化结构见 `infra/init.sql`。如果数据库已经在旧版本初始化过，需要确认新增的 Agent 表已执行；当前仓库没有独立 migration 系统。
+初始化结构见 `infra/init.sql`；增量变更由 `infra/migrations/` 的版本化 SQL 在 API 启动时通过 `schema_migrations` 表跟踪并自动应用。当前已有 `002_embedding_1024.sql`（把 embedding 从 `vector(1536)` 迁到 `vector(1024)` 并标记 ready 论文重索引）。本机没有 Docker/psql，migration 只做过静态检查，尚未实库验证。
 
 ## 九、LLM Key 和安全边界
 
@@ -308,7 +317,13 @@ DATABASE_URL=postgresql://qaagent:qaagent@localhost:5432/qaagent
 
 ```env
 OPENAI_API_KEY=
-OPENAI_CHAT_MODEL=gpt-4.1-mini
+OPENAI_CHAT_MODEL=gpt-5.6-terra
+# 可选：任意厂商的服务端默认 LLM（前端未传 llm_config 时生效）
+LLM_PROVIDER=openai
+LLM_MODEL=
+LLM_API_KEY=
+LLM_BASE_URL=
+LLM_API_VERSION=
 ```
 
 如果浏览器没有可用 Provider，Agent 使用本地 evidence-summary fallback。
@@ -319,10 +334,10 @@ OPENAI_CHAT_MODEL=gpt-4.1-mini
 
 当前项目是在以下环境验证的：
 
-- Python 3.13
-- Node.js 16
-- Next.js 13.5.11
-- PDF.js 2.16
+- Python 3.12.7（apps/api/.venv）
+- Node.js 16 / Next.js 13.5.11 / PDF.js 2.16
+- Ollama 0.5.11（可选本地部署；dimensions 参数需 0.11+）
+- GPU：RTX 4070 8GB（本地 Ollama 量化模型参考）
 
 生产环境建议升级到 Node.js 20+，再升级 Next.js 和 PDF.js 到当前安全版本。
 
@@ -365,9 +380,10 @@ npm run build
 
 最近一次稳定验证结果：
 
-- 后端测试：16 passed。
-- 前端 lint：通过。
-- 前端 TypeScript 检查：通过。
+- 后端测试：43 passed（含 DashScope 原生 embedding、多厂商 provider 模板、LLM 请求格式等用例）。
+- ruff：All checks passed。
+- 前端 TypeScript 检查（tsc --noEmit）：通过。
+- 线上验证：`qwen3.7-text-embedding` 通过 DashScope 原生端点真实调用成功，返回 1024 维向量。
 - 前端 build 曾通过；最近一次左右面板布局调整后的 build 被本地 `.next/trace` 文件锁占用，报 `EPERM`，需要停止占用该文件的 Node/Next 进程后重试。
 
 ## 十一、已知问题和技术债务
@@ -377,11 +393,11 @@ npm run build
 1. PDF 阅读器仍以 canvas 为主，没有完整的 PDF.js text layer，因此文本选中/复制体验不完整。
 2. `token` SSE 类型已定义，但 LLM Provider 当前是非流式请求，前端实际看到的是工具步骤和最终答案。
 3. 引用校验只到页码级，尚未做到 claim-level 支持验证。
-4. 本地 embedding 是确定性占位实现，生产环境应替换为真实 embedding 服务或本地 embedding 模型。
+4. Embedding 已支持多厂商（默认阿里百炼 `qwen3.7-text-embedding`，走 DashScope 原生端点，已线上验证为 1024 维；另含 OpenAI、硅基流动、智谱、OpenRouter、自定义 OpenAI 兼容端点）和本机 Ollama 本地部署；`hash` 仅用于离线测试。当前 pgvector schema 为 `vector(1024)`（migration 002）；更换为不同原生维度的模型需全量重新索引并迁移 schema。
 5. `balanced/deep` 目前只是查询关键词扩展，不是完整的 query rewrite、子问题分解或 reranker。
 6. 扫描版 PDF 没有 OCR fallback。
 7. 表格、公式、图片和图注解析仍然基础。
-8. PostgreSQL 只有初始化 SQL，没有版本化 migration。
+8. PostgreSQL 已有版本化 migration（`infra/migrations/` + `schema_migrations`，启动时自动应用），但本机无 Docker/psql，尚未做实库验证。
 9. Agent 当前只支持 `current_paper`，后续再扩展论文库和联网工具。
 10. 前端仍使用 Next.js 13/Node 16 兼容组合，生产部署前需要升级。
 
@@ -396,7 +412,7 @@ npm run build
 
 ### 第二优先级：Agent 回答质量
 
-- 把 `RetrievalService` 升级为真实 embedding + BM25/pg_trgm + reranker 的 hybrid retrieval。
+- 检索已接入真实 embedding（多厂商 + Ollama 本地），下一步补 BM25/pg_trgm 混合检索和 reranker。
 - 引入 section-aware retrieval，避免只靠关键词扩展。
 - 让回答先生成 claim 列表，再为每个 claim 分配证据。
 - 引用不通过时触发一次修订；修订仍不通过则明确拒答。
@@ -416,19 +432,21 @@ npm run build
 
 ## 十三、交接验收清单
 
-- [ ] `.env` 已从 `.env.example` 创建。
+- [x] `.env` 已从 `.env.example` 创建并包含 DashScope Key。
 - [ ] API `/health` 返回 `{"status":"ok"}`。
 - [ ] Web 可以打开并看到 Paper Agent 工作台。
 - [ ] 论文搜索返回真实 source 状态，而不是 mock。
-- [ ] 本地 PDF 可以上传并进入 `ready`。
+- [x] 本地 PDF 解析与索引测试通过（进入 `ready`）。
 - [ ] Agent 问答显示 planner、检索、证据构建和引用校验步骤。
 - [ ] 回答包含引用证据卡片，点击后能跳转 PDF 页码。
 - [ ] 左侧论文库可以收起、展开和拖宽。
 - [ ] 右侧 PDF 阅读器可以收起、展开和拖宽。
 - [ ] 任一侧收起后，Agent 主区没有大块空白。
-- [ ] 未配置 LLM 时，本地降级回答仍然可用。
-- [ ] 配置 Provider 后，API Key 没有进入数据库和 run step payload。
-- [ ] 后端测试、前端 lint 和 TypeScript 检查通过。
+- [x] 未配置 LLM 时，本地降级回答仍然可用（Agent 测试覆盖）。
+- [x] 配置 Provider 后，API Key 不进入数据库和 run step payload（接口测试覆盖）。
+- [x] 后端测试 43 passed、ruff 通过、前端 TypeScript 检查通过。
+- [x] 真实 embedding 线上验证：`qwen3.7-text-embedding` 走 DashScope 原生端点返回 1024 维向量。
+- [ ] PostgreSQL migration 实库验证（本机无 Docker/psql，待补）。
 
 ## 十四、参考资料
 

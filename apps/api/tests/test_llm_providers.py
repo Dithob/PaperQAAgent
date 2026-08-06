@@ -2,7 +2,7 @@ import respx
 from httpx import Response
 
 from app.models.schemas import LLMConfig
-from app.services.llm_providers import chat, provider_templates
+from app.services.llm_providers import chat, default_model_for_provider, provider_templates
 
 
 def test_provider_templates_cover_planned_providers() -> None:
@@ -16,10 +16,28 @@ def test_provider_templates_cover_planned_providers() -> None:
         "qwen",
         "moonshot",
         "zhipu",
+        "doubao",
+        "hunyuan",
+        "minimax",
+        "siliconflow",
+        "stepfun",
+        "xai",
+        "mistral",
         "openrouter",
         "ollama",
         "custom_openai",
     }.issubset(providers)
+
+
+def test_default_model_for_provider() -> None:
+    assert default_model_for_provider("deepseek") == "deepseek-v4-flash"
+    assert default_model_for_provider("qwen") == "qwen3.7-plus"
+    assert default_model_for_provider("doubao") == "doubao-seed-2-1-pro"
+    assert default_model_for_provider("hunyuan") == "hunyuan-turbos-latest"
+    assert default_model_for_provider("minimax") == "MiniMax-M3"
+    assert default_model_for_provider("stepfun") == "step-3.7-flash"
+    assert default_model_for_provider("zhipu") == "glm-5.2"
+    assert default_model_for_provider("not-a-provider") is None
 
 
 @respx.mock

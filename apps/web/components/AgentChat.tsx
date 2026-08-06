@@ -50,6 +50,7 @@ export function AgentChat({
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const activeRequestRef = useRef<AbortController | null>(null);
   const paperId = paper?.id || null;
 
   useEffect(() => {
@@ -61,12 +62,14 @@ export function AgentChat({
       .then(async (sessions) => {
         if (cancelled || !sessions[0]) return;
         setSessionId(sessions[0].id);
-        const history = await listAgentMessages(sessions[0].id);
+        const history = await listAgentMessages(sessions[0].id, paperId);
         if (!cancelled) setMessages(history);
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
+      activeRequestRef.current?.abort();
+      activeRequestRef.current = null;
     };
   }, [paperId]);
 
@@ -85,6 +88,8 @@ export function AgentChat({
 
     setMessage("");
     setLoading(true);
+    const controller = new AbortController();
+    activeRequestRef.current = controller;
     const pendingIndex = messages.length + 1;
     setMessages((current) => [
       ...current,
@@ -103,13 +108,19 @@ export function AgentChat({
           strict_citations: strictCitations,
           llm_config: llmConfig || undefined,
         },
-        (event) => handleAgentEvent(event, pendingIndex)
+        (event) => handleAgentEvent(event, pendingIndex),
+        controller.signal
       );
     } catch (error) {
+      if (controller.signal.aborted) {
+        updatePending(pendingIndex, { content: "Request cancelled.", pending: false });
+        return;
+      }
       const detail = error instanceof Error ? error.message : "Agent request failed.";
       onNotice(detail);
       updatePending(pendingIndex, { content: detail, pending: false });
     } finally {
+      if (activeRequestRef.current === controller) activeRequestRef.current = null;
       setLoading(false);
     }
   }

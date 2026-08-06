@@ -64,7 +64,7 @@ async def upload_paper(
     repository: PaperRepository = Depends(repository_dep),
     pdf_service: PdfService = Depends(pdf_service_dep),
 ) -> ImportPaperResponse:
-    if file.content_type and "pdf" not in file.content_type.lower():
+    if file.content_type and file.content_type.lower() not in {"application/pdf", "application/x-pdf"}:
         raise HTTPException(status_code=400, detail="Only PDF uploads are supported.")
     paper = await repository.create_uploaded_paper(
         title=title or Path(file.filename or "Uploaded paper").stem,
@@ -75,7 +75,11 @@ async def upload_paper(
         doi=doi,
         pdf_url=None,
     )
-    pdf_path = await pdf_service.save_upload(paper, file)
+    try:
+        pdf_path = await pdf_service.save_upload(paper, file)
+    except ValueError as exc:
+        await repository.delete_paper(paper.id)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if parse_immediately:
         await pdf_service.parse_and_index(paper.id, pdf_path)
     detail = await repository.get_paper(paper.id)
@@ -122,4 +126,10 @@ async def ask_paper(
         raise HTTPException(status_code=404, detail="Paper not found.")
     if paper.parse_status != "ready":
         raise HTTPException(status_code=409, detail=f"Paper is not ready. Status: {paper.parse_status}")
-    return await agent.answer(paper_id, payload.question, payload.top_k, payload.llm_config)
+    return await agent.answer(
+        paper_id,
+        payload.question,
+        payload.top_k,
+        payload.llm_config,
+        payload.session_id,
+    )
