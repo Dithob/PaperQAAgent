@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "QAAgent",
+  title: "PaperQAAgent",
   description: "Paper search, PDF reading, and cited question answering"
 };
 

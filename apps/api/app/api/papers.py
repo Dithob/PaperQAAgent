@@ -1,6 +1,8 @@
 from pathlib import Path
 from uuid import UUID
 
+import fitz
+import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 
 from app.api.deps import (
@@ -81,7 +83,16 @@ async def upload_paper(
         await repository.delete_paper(paper.id)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if parse_immediately:
-        await pdf_service.parse_and_index(paper.id, pdf_path)
+        try:
+            await pdf_service.parse_and_index(paper.id, pdf_path)
+        except fitz.FileDataError as exc:
+            raise HTTPException(422, "Unreadable PDF file.") from exc
+        except ValueError as exc:
+            if str(exc).startswith("No extractable text"):
+                raise HTTPException(422, str(exc)) from exc
+            raise HTTPException(502, "Indexing failed. Check embedding settings and dimensions.") from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(502, "Embedding service unavailable.") from exc
     detail = await repository.get_paper(paper.id)
     return ImportPaperResponse(
         paper=detail or PaperDetail(**paper.model_dump()),

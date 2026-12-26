@@ -109,3 +109,11 @@ async def test_retrieve_drops_chunks_below_min_score() -> None:
 
     # balanced uses min_score=0.02, so only the strong chunk survives.
     assert [chunk.score for chunk in chunks] == [0.5]
+
+
+async def test_offline_filter_excludes_stop_words_and_planner_terms() -> None:
+    from app.services.retrieval import offline_evidence
+
+    _, chunk = await _paper_with_chunk(InMemoryPaperRepository(128))
+    assert offline_evidence("What is the population of Mars?", [chunk]) == []
+    assert offline_evidence("Retrieval precision?", [chunk]) == [chunk]

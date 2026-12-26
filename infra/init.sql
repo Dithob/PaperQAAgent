@@ -1,3 +1,8 @@
+BEGIN;
+-- Only a fresh installation has already incorporated the historical vector changes.
+CREATE TEMP TABLE init_state ON COMMIT DROP AS
+SELECT to_regclass('papers') IS NULL AND to_regclass('text_chunks') IS NULL AS fresh;
+
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
@@ -119,3 +124,13 @@ CREATE TABLE IF NOT EXISTS agent_run_steps (
 );
 
 CREATE INDEX IF NOT EXISTS agent_run_steps_run_idx ON agent_run_steps (run_id, created_at);
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version TEXT PRIMARY KEY,
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+INSERT INTO schema_migrations (version)
+SELECT version FROM (VALUES ('001_embedding_v1.sql'), ('002_embedding_1024.sql')) AS files(version)
+WHERE (SELECT fresh FROM init_state)
+ON CONFLICT DO NOTHING;
+COMMIT;

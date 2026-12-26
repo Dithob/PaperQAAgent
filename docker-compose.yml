@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: qaagent
       POSTGRES_DB: qaagent
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - qaagent-postgres:/var/lib/postgresql/data
       - ./infra/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
@@ -19,7 +19,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s

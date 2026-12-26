@@ -23,9 +23,11 @@ def _settings(**kwargs) -> Settings:
     return Settings(_env_file=None, **kwargs)
 
 
-def test_settings_default_to_qwen() -> None:
+def test_settings_default_to_offline(monkeypatch) -> None:
+    for name in ("EMBEDDING_PROVIDER", "EMBEDDING_MODEL", "EMBEDDING_DIMENSIONS"):
+        monkeypatch.delenv(name, raising=False)
     settings = _settings()
-    assert settings.embedding_provider == "qwen"
+    assert isinstance(create_embedding_provider(settings), HashEmbeddingProvider)
     assert settings.embedding_model == "qwen3.7-text-embedding"
     assert settings.embedding_dimensions == 1024
 

@@ -22,9 +22,6 @@ export function SettingsPanel({ open, onClose, onConfigChange, onNotice }: Props
 
   useEffect(() => {
     const saved = loadSavedConfig();
-    if (saved) {
-      setConfig(saved);
-    }
     getLlmProviderTemplates()
       .then((items) => {
         setTemplates(items);
@@ -33,6 +30,7 @@ export function SettingsPanel({ open, onClose, onConfigChange, onNotice }: Props
           setConfig(initial);
           onConfigChange(null);
         } else if (saved) {
+          setConfig(saved);
           onConfigChange(isUsable(saved, items) ? saved : null);
         }
       })
@@ -57,7 +55,7 @@ export function SettingsPanel({ open, onClose, onConfigChange, onNotice }: Props
   function handleProviderChange(provider: LLMProviderId) {
     const nextTemplate = templates.find((item) => item.id === provider);
     if (!nextTemplate) return;
-    updateConfig(configFromTemplate(nextTemplate, config?.api_key || ""));
+    updateConfig(configFromTemplate(nextTemplate));
   }
 
   async function handleTest() {

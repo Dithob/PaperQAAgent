@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -8,7 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=(".env", "../../.env", "../../../.env"),
+        env_file=Path(__file__).resolve().parents[4] / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -48,7 +49,7 @@ class Settings(BaseSettings):
         "custom_openai",
         "ollama",
         "hash",
-    ] = "qwen"
+    ] = "hash"
     embedding_model: str = "qwen3.7-text-embedding"
     embedding_base_url: str | None = None
     embedding_api_key: str | None = None
@@ -71,4 +72,10 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    if os.getenv("PAPERQA_OFFLINE") == "1":
+        return Settings(
+            _env_file=None, storage_backend="memory", embedding_provider="hash",
+            embedding_dimensions=1024, llm_api_key=None, openai_api_key=None,
+            paper_storage_dir=".tmp/demo-pdfs", public_pdf_files=True,
+        )
     return Settings()

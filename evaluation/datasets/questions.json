@@ -1,0 +1,102 @@
+[
+  [
+    "How many sensor stations were used?",
+    1,
+    "48"
+  ],
+  [
+    "How often was humidity recorded?",
+    1,
+    "15 minutes"
+  ],
+  [
+    "What was the retrieval precision?",
+    2,
+    "87 percent"
+  ],
+  [
+    "How many passages did the reranker select?",
+    2,
+    "five"
+  ],
+  [
+    "Battery endurance in cold weather?",
+    3,
+    "36 hours"
+  ],
+  [
+    "Solar panel output at noon?",
+    3,
+    "12 watts"
+  ],
+  [
+    "Median search latency?",
+    4,
+    "42 milliseconds"
+  ],
+  [
+    "Capacity of the cache?",
+    4,
+    "800"
+  ],
+  [
+    "Why did the probes fail?",
+    5,
+    "Water"
+  ],
+  [
+    "What reduced leakage?",
+    5,
+    "Silicone"
+  ],
+  [
+    "Which season remains untested?",
+    6,
+    "Winter"
+  ],
+  [
+    "Reason for excluding satellite imagery?",
+    6,
+    "cloud cover"
+  ],
+  [
+    "How many sensors were deployed?",
+    1,
+    "48"
+  ],
+  [
+    "How long could the equipment run without charging?",
+    3,
+    "36 hours"
+  ],
+  [
+    "Response time at the fiftieth percentile?",
+    4,
+    "42 milliseconds"
+  ],
+  [
+    "Volcanic ash composition?",
+    null,
+    null
+  ],
+  [
+    "What is the diagnostic accuracy for lung cancer?",
+    null,
+    null
+  ],
+  [
+    "Who funded the orchard survey?",
+    null,
+    null
+  ],
+  [
+    "Population of Mars?",
+    null,
+    null
+  ],
+  [
+    "Was the solar panel manufactured in June?",
+    null,
+    null
+  ]
+]

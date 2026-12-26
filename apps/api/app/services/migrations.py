@@ -15,6 +15,7 @@ async def run_migrations(settings: Settings) -> None:
         return
 
     async with await psycopg.AsyncConnection.connect(settings.database_url, row_factory=dict_row) as conn:
+        await conn.execute("SELECT pg_advisory_xact_lock(734291)")
         await conn.execute(
             """
             CREATE TABLE IF NOT EXISTS schema_migrations (

@@ -11,7 +11,7 @@ import type {
   SearchPayload
 } from "./types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 async function parseJson<T>(response: Response): Promise<T> {
   const payload = await response.json().catch(() => ({}));
@@ -75,8 +75,8 @@ export async function uploadPaper(form: FormData): Promise<PaperDetail> {
     body: form
   });
   const payload = await parseJson<{ paper: PaperDetail }>(response);
-  const paper = hydratePaperDetail(payload.paper);
-  return getPaper(paper.id).catch(() => paper);
+  const file = form.get("file");
+  return { ...hydratePaperDetail(payload.paper), localFile: file instanceof File ? file : undefined };
 }
 
 export async function getPaper(id: string): Promise<PaperDetail> {

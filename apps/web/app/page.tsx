@@ -20,6 +20,7 @@ import type { Citation, LLMConfig, PaperDetail } from "../lib/types";
 export default function Home() {
   const [paper, setPaper] = useState<PaperDetail | null>(null);
   const [notice, setNotice] = useState("Ready");
+  const [pageNumber, setPageNumber] = useState(1);
   const [activeCitation, setActiveCitation] = useState<Citation | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [llmConfig, setLlmConfig] = useState<LLMConfig | null>(null);
@@ -32,6 +33,7 @@ export default function Home() {
   function selectPaper(nextPaper: PaperDetail) {
     setPaper(nextPaper);
     setActiveCitation(null);
+    setPageNumber(1);
   }
 
   function resizeLibrary(clientX: number) {
@@ -85,7 +87,7 @@ export default function Home() {
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark"><Database size={17} /></div>
-          QAAgent
+          PaperQAAgent
         </div>
         <div className="status-row">
           <button className="icon-button secondary-button" title="LLM settings" onClick={() => setSettingsOpen(true)}>
@@ -126,10 +128,15 @@ export default function Home() {
           </button>
         </div>
         <AgentChat
+          key={paper?.id}
           paper={paper}
           llmConfig={llmConfig}
           activeCitationId={activeCitation?.chunk_id || null}
-          onCitationSelected={setActiveCitation}
+          onCitationSelected={(citation) => {
+            setActiveCitation(citation);
+            setPageNumber(citation.page_number);
+            setReaderOpen(true);
+          }}
           onPaperSelected={selectPaper}
           onOpenSettings={() => setSettingsOpen(true)}
           onNotice={setNotice}
@@ -153,6 +160,9 @@ export default function Home() {
         </div>
         <section className="reader-pane-wrap" aria-hidden={!readerOpen}>
           <PdfReader
+            key={paper?.id}
+            pageNumber={pageNumber}
+            setPageNumber={setPageNumber}
             paper={paper}
             activeCitation={
               activeCitation

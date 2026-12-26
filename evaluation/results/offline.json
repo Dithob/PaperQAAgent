@@ -1,0 +1,377 @@
+{
+  "summary": {
+    "answerable": 15,
+    "negative": 5,
+    "parse_ms": 9.442,
+    "ranking": {
+      "keyword": {
+        "recall@1": 0.8667,
+        "recall@3": 0.9333,
+        "mrr": 0.9056
+      },
+      "hash": {
+        "recall@1": 0.8,
+        "recall@3": 0.8667,
+        "mrr": 0.86
+      },
+      "hybrid": {
+        "recall@1": 0.8667,
+        "recall@3": 0.8667,
+        "mrr": 0.8933
+      }
+    },
+    "search_median_ms": 0.518,
+    "agent_median_ms": 0.7725,
+    "fact_hits": 12,
+    "correct_citations": 12,
+    "citations": 18,
+    "correct_rejections": 3,
+    "false_rejections": 3
+  },
+  "verification": [
+    {
+      "text": "Valid [p.2]",
+      "unchecked": true,
+      "relaxed": true,
+      "strict": true
+    },
+    {
+      "text": "Outside [p.99]",
+      "unchecked": true,
+      "relaxed": true,
+      "strict": false
+    },
+    {
+      "text": "No citation",
+      "unchecked": true,
+      "relaxed": false,
+      "strict": false
+    },
+    {
+      "text": "Mixed [p.2] [p.1]",
+      "unchecked": true,
+      "relaxed": true,
+      "strict": false
+    },
+    {
+      "text": "False value 99 percent [p.2]",
+      "unchecked": true,
+      "relaxed": true,
+      "strict": true
+    }
+  ],
+  "queries": [
+    {
+      "query": "How many sensor stations were used?",
+      "gold": 1,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [
+        1
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.518,
+      "agent_ms": 0.845
+    },
+    {
+      "query": "How often was humidity recorded?",
+      "gold": 1,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [
+        1
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.479,
+      "agent_ms": 0.721
+    },
+    {
+      "query": "What was the retrieval precision?",
+      "gold": 2,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [
+        2
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.489,
+      "agent_ms": 0.698
+    },
+    {
+      "query": "How many passages did the reranker select?",
+      "gold": 2,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [
+        2
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.655,
+      "agent_ms": 0.737
+    },
+    {
+      "query": "Battery endurance in cold weather?",
+      "gold": 3,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [
+        3
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.897,
+      "agent_ms": 0.862
+    },
+    {
+      "query": "Solar panel output at noon?",
+      "gold": 3,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [
+        3
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.543,
+      "agent_ms": 0.827
+    },
+    {
+      "query": "Median search latency?",
+      "gold": 4,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [
+        4
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.746,
+      "agent_ms": 0.963
+    },
+    {
+      "query": "Capacity of the cache?",
+      "gold": 4,
+      "ranks": {
+        "keyword": 1,
+        "hash": 2,
+        "hybrid": 1
+      },
+      "cited": [
+        4
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.546,
+      "agent_ms": 0.797
+    },
+    {
+      "query": "Why did the probes fail?",
+      "gold": 5,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [
+        5
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.518,
+      "agent_ms": 0.743
+    },
+    {
+      "query": "What reduced leakage?",
+      "gold": 5,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [
+        5
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.498,
+      "agent_ms": 0.705
+    },
+    {
+      "query": "Which season remains untested?",
+      "gold": 6,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [
+        6
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.523,
+      "agent_ms": 0.852
+    },
+    {
+      "query": "Reason for excluding satellite imagery?",
+      "gold": 6,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [
+        6
+      ],
+      "abstained": false,
+      "fact_present": true,
+      "search_ms": 0.513,
+      "agent_ms": 0.715
+    },
+    {
+      "query": "How many sensors were deployed?",
+      "gold": 1,
+      "ranks": {
+        "keyword": 1,
+        "hash": 1,
+        "hybrid": 1
+      },
+      "cited": [],
+      "abstained": true,
+      "fact_present": false,
+      "search_ms": 0.505,
+      "agent_ms": 0.613
+    },
+    {
+      "query": "How long could the equipment run without charging?",
+      "gold": 3,
+      "ranks": {
+        "keyword": 3,
+        "hash": 5,
+        "hybrid": 5
+      },
+      "cited": [],
+      "abstained": true,
+      "fact_present": false,
+      "search_ms": 0.5,
+      "agent_ms": 0.783
+    },
+    {
+      "query": "Response time at the fiftieth percentile?",
+      "gold": 4,
+      "ranks": {
+        "keyword": 4,
+        "hash": 5,
+        "hybrid": 5
+      },
+      "cited": [],
+      "abstained": true,
+      "fact_present": false,
+      "search_ms": 0.573,
+      "agent_ms": 0.762
+    },
+    {
+      "query": "Volcanic ash composition?",
+      "gold": null,
+      "ranks": {
+        "keyword": null,
+        "hash": null,
+        "hybrid": null
+      },
+      "cited": [],
+      "abstained": true,
+      "fact_present": false,
+      "search_ms": 0.568,
+      "agent_ms": 0.696
+    },
+    {
+      "query": "What is the diagnostic accuracy for lung cancer?",
+      "gold": null,
+      "ranks": {
+        "keyword": null,
+        "hash": null,
+        "hybrid": null
+      },
+      "cited": [],
+      "abstained": true,
+      "fact_present": false,
+      "search_ms": 0.531,
+      "agent_ms": 0.856
+    },
+    {
+      "query": "Who funded the orchard survey?",
+      "gold": null,
+      "ranks": {
+        "keyword": null,
+        "hash": null,
+        "hybrid": null
+      },
+      "cited": [
+        1,
+        2,
+        5,
+        6,
+        4
+      ],
+      "abstained": false,
+      "fact_present": false,
+      "search_ms": 0.474,
+      "agent_ms": 0.879
+    },
+    {
+      "query": "Population of Mars?",
+      "gold": null,
+      "ranks": {
+        "keyword": null,
+        "hash": null,
+        "hybrid": null
+      },
+      "cited": [],
+      "abstained": true,
+      "fact_present": false,
+      "search_ms": 0.512,
+      "agent_ms": 0.635
+    },
+    {
+      "query": "Was the solar panel manufactured in June?",
+      "gold": null,
+      "ranks": {
+        "keyword": null,
+        "hash": null,
+        "hybrid": null
+      },
+      "cited": [
+        3
+      ],
+      "abstained": false,
+      "fact_present": false,
+      "search_ms": 0.51,
+      "agent_ms": 0.798
+    }
+  ]
+}

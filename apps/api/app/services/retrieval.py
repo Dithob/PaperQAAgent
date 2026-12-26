@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from app.models.schemas import ReasoningLevel, TextChunk
+from app.services.embedding import tokenize
 from app.services.storage import PaperRepository
 
 
@@ -71,3 +72,15 @@ class RetrievalService:
             f"{question} abstract introduction method methodology experiment results analysis "
             "ablation limitation conclusion evidence"
         )
+
+
+_STOP_WORDS = frozenset(
+    "a an and are as at be by do does did for from had has have how in is it many of on or "
+    "that the this to was were what when where which who why with".split()
+)
+
+
+def offline_evidence(question: str, chunks: list[TextChunk]) -> list[TextChunk]:
+    """Discard hits based solely on stop words, hash collisions or expanded terms."""
+    terms = set(tokenize(question)) - _STOP_WORDS
+    return [c for c in chunks if terms.intersection(tokenize(c.text))]

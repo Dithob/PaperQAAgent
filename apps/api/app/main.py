@@ -34,8 +34,8 @@ def create_app() -> FastAPI:
     settings = get_settings()
     settings.storage_path.mkdir(parents=True, exist_ok=True)
     app = FastAPI(
-        title="QAAgent API",
-        version="0.1.0",
+        title="PaperQAAgent API",
+        version="1.0.0",
         description="Paper search, PDF reading, and citation-grounded QA service.",
         lifespan=lifespan,
     )

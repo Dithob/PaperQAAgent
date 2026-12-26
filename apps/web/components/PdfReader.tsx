@@ -23,34 +23,31 @@ const STAGE_PADDING = 36;
 type PdfModule = typeof import("pdfjs-dist");
 
 type Props = {
+  pageNumber: number;
+  setPageNumber: (page: number) => void;
   paper: PaperDetail | null;
   activeCitation?: { pageNumber: number; bbox?: BoundingBox | null } | null;
 };
 
-export function PdfReader({ paper, activeCitation }: Props) {
+export function PdfReader({ paper, activeCitation, pageNumber, setPageNumber }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pdfjsRef = useRef<PdfModule | null>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
   const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
-  const [pageNumber, setPageNumber] = useState(1);
   const [pageCount, setPageCount] = useState(0);
   const [scale, setScale] = useState(1.15);
   const [viewport, setViewport] = useState<PageViewport | null>(null);
   const [baseSize, setBaseSize] = useState({ width: 0, height: 0 });
   const [loadError, setLoadError] = useState<string | null>(null);
+  const localFile = paper?.localFile;
   const fileUrl = useMemo(() => pdfFileUrl(paper), [paper]);
 
   useEffect(() => {
-    if (!fileUrl) {
-      setPdfDocument(null);
-      setPageCount(0);
-      setLoadError(null);
-      return;
-    }
+    if (!fileUrl && !localFile) return;
     let cancelled = false;
-    setLoadError(null);
+    let loading: ReturnType<PdfModule["getDocument"]> | undefined;
     // pdfjs-dist is browser-only, so it stays a lazy import: a static import
     // would also load it during the server render, which makes the package
     // print "Please use the legacy build in Node.js environments" and pulls the
@@ -65,11 +62,16 @@ export function PdfReader({ paper, activeCitation }: Props) {
           "pdfjs-dist/build/pdf.worker.min.mjs",
           import.meta.url
         ).toString();
-        const doc = await pdfjs.getDocument({ url: fileUrl }).promise;
+        if (cancelled) return;
+        // The selected file is already available locally. Avoid a second download.
+        const source = localFile ? { data: await localFile.arrayBuffer() } : { url: fileUrl! };
+        if (cancelled) return;
+        loading = pdfjs.getDocument(source);
+        const doc = await loading.promise;
         if (!cancelled) {
           setPdfDocument(doc);
           setPageCount(doc.numPages);
-          setPageNumber(1);
+          setLoadError(null);
         }
       })
       .catch((error: unknown) => {
@@ -80,14 +82,9 @@ export function PdfReader({ paper, activeCitation }: Props) {
       });
     return () => {
       cancelled = true;
+      void loading?.destroy();
     };
-  }, [fileUrl]);
-
-  useEffect(() => {
-    if (activeCitation?.pageNumber) {
-      setPageNumber(activeCitation.pageNumber);
-    }
-  }, [activeCitation?.pageNumber]);
+  }, [fileUrl, localFile]);
 
   useEffect(() => {
     if (!pdfDocument) return;
@@ -182,7 +179,7 @@ export function PdfReader({ paper, activeCitation }: Props) {
       <main className="pane">
         <div className="empty-state">
           <div>
-            <h1>QAAgent</h1>
+            <h1>PaperQAAgent</h1>
             <p>Search or upload a paper to start reading with cited answers.</p>
           </div>
         </div>
@@ -190,7 +187,7 @@ export function PdfReader({ paper, activeCitation }: Props) {
     );
   }
 
-  if (!fileUrl) {
+  if (!fileUrl && !localFile) {
     return (
       <main className="pane">
         <div className="empty-state">

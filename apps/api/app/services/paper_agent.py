@@ -30,7 +30,7 @@ from app.services.llm_providers import (
     parse_grounded_answer,
     revise_grounded_answer,
 )
-from app.services.retrieval import RetrievalService
+from app.services.retrieval import RetrievalService, offline_evidence
 from app.services.storage import PaperRepository
 
 logger = logging.getLogger(__name__)
@@ -45,6 +45,10 @@ class PaperChatAgent:
         self.citation_verifier = CitationVerifier()
 
     async def stream(self, request: AgentChatRequest) -> AsyncIterator[AgentChatEvent]:
+        paper = await self.repository.get_paper(request.paper_id)
+        if not paper:
+            yield AgentChatEvent(event="error", payload={"message": "Paper not found."})
+            return
         try:
             session = await self._session_for_request(request)
         except PermissionError:
@@ -53,15 +57,6 @@ class PaperChatAgent:
                 payload={"message": "Session does not belong to the requested paper."},
             )
             return
-        paper = await self.repository.get_paper(request.paper_id)
-        if not paper:
-            yield AgentChatEvent(
-                event="error",
-                session_id=session.id,
-                payload={"message": "Paper not found."},
-            )
-            return
-
         run = await self.repository.create_agent_run(
             session.id,
             paper.id,
@@ -98,7 +93,7 @@ class PaperChatAgent:
             async for event in self._run_ready_paper(request, paper, session, run.id):
                 yield event
         except Exception as exc:
-            message = f"{type(exc).__name__}: {exc}"
+            message = f"Agent failed ({type(exc).__name__}). Check model and retrieval settings."
             await self.repository.complete_agent_run(run.id, "failed", message)
             yield AgentChatEvent(
                 event="error",
@@ -147,6 +142,8 @@ class PaperChatAgent:
             request.reasoning_level,
             request.top_k,
         )
+        if paper.embedding_provider == "hash":
+            chunks = offline_evidence(request.message, chunks)
         await self.repository.add_agent_run_step(
             run_id,
             "retrieve_passages",
@@ -246,11 +243,11 @@ class PaperChatAgent:
                         # Keep whatever the user already saw when the provider
                         # dies mid-stream.
                         finish_reason = "stream_interrupted"
-                        logger.warning("Streaming answer interrupted: %s", exc)
+                        logger.warning("Streaming answer interrupted: %s", type(exc).__name__)
                     else:
                         # Nothing was streamed: retry as a normal request below,
                         # which also re-raises if the provider is really down.
-                        logger.warning("Streaming answer failed, retrying without streaming: %s", exc)
+                        logger.warning("Streaming answer failed, retrying without streaming: %s", type(exc).__name__)
             if not request.stream or not content.strip():
                 # Not requested, or the provider produced nothing while
                 # streaming: fall back to the non-streaming grounded-answer call.
@@ -420,7 +417,7 @@ class PaperChatAgent:
                 config, paper, packet, history, previous_answer, failure_detail
             )
         except Exception as exc:
-            logger.warning("Citation revision call failed: %s", exc)
+            logger.warning("Citation revision call failed: %s", type(exc).__name__)
             return ""
         return result.content.strip()
 

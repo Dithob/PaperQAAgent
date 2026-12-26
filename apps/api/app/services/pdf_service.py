@@ -151,6 +151,8 @@ class PdfService:
                         )
                     )
                     chunks.extend(self._chunks_for_page(paper_id, page_index, page))
+            if not chunks:
+                raise ValueError("No extractable text. Use a text PDF or apply OCR first.")
             vectors = await self._embed_chunks(provider, [chunk.text for chunk in chunks])
             embeddings = {
                 chunk.id: validate_embedding(vector, self.settings.embedding_dimensions)

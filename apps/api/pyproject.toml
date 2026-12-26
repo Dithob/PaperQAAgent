@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qaagent-api"
-version = "0.1.0"
+version = "1.0.0"
 description = "FastAPI backend for a paper search, PDF reading, and cited QA agent."
 requires-python = ">=3.11"
 dependencies = [

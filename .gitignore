@@ -31,3 +31,8 @@ apps/web/.npm-cache/
 .agents/
 skills-lock.json
 *.tsbuildinfo
+.pytest_bt/
+.tmp_pt/
+/release/
+.env.*
+!.env.example

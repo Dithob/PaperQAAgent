@@ -35,7 +35,7 @@ class PaperImportService:
                     await self.pdf_service.parse_and_index(paper.id, pdf_path)
             except Exception as exc:
                 await self.repository.set_parse_status(paper.id, "failed")
-                message = f"Imported metadata, but PDF import failed: {type(exc).__name__}: {exc}"
+                message = f"Imported metadata, but PDF import failed: {type(exc).__name__}"
         detail = await self.repository.get_paper(paper.id)
         return detail or PaperDetail(**paper.model_dump()), imported_pdf, message
 

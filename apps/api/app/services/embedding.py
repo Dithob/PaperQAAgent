@@ -6,7 +6,7 @@ Supported providers:
 - openai / siliconflow / zhipu / openrouter / custom_openai:
   any OpenAI-compatible ``/v1/embeddings`` endpoint (base_url + api_key).
 - ollama: local models served by an Ollama instance (native ``/api/embed``).
-- hash: deterministic offline placeholder for tests and explicit offline runs.
+- hash: deterministic offline placeholder for tests and offline demos.
 """
 
 import hashlib

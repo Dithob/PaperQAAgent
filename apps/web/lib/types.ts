@@ -93,6 +93,7 @@ export type TextChunk = {
 };
 
 export type PaperDetail = Paper & {
+  localFile?: File;
   pdf_asset?: PdfAsset | null;
   pages: PdfPage[];
   chunks_count: number;

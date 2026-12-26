@@ -54,16 +54,14 @@ export function AgentChat({
   const paperId = paper?.id || null;
 
   useEffect(() => {
-    setMessages([]);
-    setSessionId(null);
     if (!paperId) return;
     let cancelled = false;
     listAgentSessions(paperId)
       .then(async (sessions) => {
-        if (cancelled || !sessions[0]) return;
+        if (cancelled || activeRequestRef.current || !sessions[0]) return;
         setSessionId(sessions[0].id);
         const history = await listAgentMessages(sessions[0].id, paperId);
-        if (!cancelled) setMessages(history);
+        if (!cancelled) setMessages((current) => current.length ? current : history);
       })
       .catch(() => undefined);
     return () => {
