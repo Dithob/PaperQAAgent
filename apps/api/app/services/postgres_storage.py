@@ -300,13 +300,23 @@ class PostgresPaperRepository:
             )
             await conn.commit()
 
-    async def search_chunks(self, paper_id: UUID, query: str, limit: int) -> list[TextChunk]:
+    async def search_chunks(
+        self,
+        paper_id: UUID,
+        query: str,
+        limit: int,
+        *,
+        lexical_query: str | None = None,
+    ) -> list[TextChunk]:
         from app.core.config import get_settings
         from app.services.embedding import create_embedding_provider
 
         settings = get_settings()
         provider = create_embedding_provider(settings)
         query_embedding = await provider.embed_query(query)
+        # The embedding always uses the original question; only the trigram
+        # similarity term receives the expanded lexical query.
+        lexical = lexical_query or query
         async with self._connect() as conn:
             cursor = await conn.execute(
                 """
@@ -317,7 +327,7 @@ class PostgresPaperRepository:
                 ORDER BY score DESC
                 LIMIT %s
                 """,
-                (_vector_literal(query_embedding), query, paper_id, limit),
+                (_vector_literal(query_embedding), lexical, paper_id, limit),
             )
             rows = await cursor.fetchall()
         return [_chunk_from_row(row) for row in rows]

@@ -94,7 +94,7 @@ export function AgentChat({
     setMessages((current) => [
       ...current,
       { role: "user", content: clean },
-      { role: "assistant", content: "", steps: [], pending: true },
+      { role: "assistant", content: "", steps: [], pending: true, streaming: true },
     ]);
 
     try {
@@ -107,6 +107,7 @@ export function AgentChat({
           reasoning_level: reasoningLevel,
           strict_citations: strictCitations,
           llm_config: llmConfig || undefined,
+          stream: true,
         },
         (event) => handleAgentEvent(event, pendingIndex),
         controller.signal
@@ -133,15 +134,28 @@ export function AgentChat({
       const status = event.event === "tool_finished" ? "succeeded" : "running";
       appendOrUpdateStep(pendingIndex, { name, detail, status });
     }
+    if (event.event === "token") {
+      // Provisional text. `final` overwrites it once the answer has passed
+      // citation verification, so a later correction simply replaces it.
+      const delta = typeof event.payload.delta === "string" ? event.payload.delta : "";
+      if (!delta) return;
+      setMessages((current) => current.map((item, itemIndex) => (
+        itemIndex === pendingIndex
+          ? { ...item, content: item.content + delta, streaming: true }
+          : item
+      )));
+    }
     if (event.event === "final") {
       const response = event.payload as unknown as AskPaperResponse;
       updatePending(pendingIndex, {
-        content: response.answer || "",
+        content: readableAnswer(response.answer || ""),
         citations: response.citations || [],
         confidence: response.confidence,
         provider: response.provider,
         model: response.model,
         pending: false,
+        streaming: false,
+        corrected: Boolean(response.corrected),
       });
       if (response.citations?.[0]) onCitationSelected(response.citations[0]);
     }
@@ -149,6 +163,7 @@ export function AgentChat({
       updatePending(pendingIndex, {
         content: String(event.payload.message || "Agent failed."),
         pending: false,
+        streaming: false,
       });
     }
   }
@@ -221,6 +236,11 @@ export function AgentChat({
               <div className="paper-meta">
                 {item.role === "user" ? <MessageSquare size={14} /> : <Bot size={14} />}
                 {item.role === "user" ? "You" : assistantLabel(item)}
+                {item.corrected ? (
+                  <span className="status-badge corrected" title="首次回答未通过引用校验，此处为修订或证据摘要版本">
+                    已按引用校验修正
+                  </span>
+                ) : null}
               </div>
               {item.steps?.length ? (
                 <div className="run-steps">
@@ -232,7 +252,12 @@ export function AgentChat({
                   ))}
                 </div>
               ) : null}
-              {item.content ? <div className="answer-text">{item.content}</div> : null}
+              {item.content ? (
+                <div className="answer-text">
+                  {item.content}
+                  {item.streaming && item.pending ? <span className="stream-caret" /> : null}
+                </div>
+              ) : null}
               {item.pending && !item.content ? <div className="small-muted">Agent 正在阅读证据...</div> : null}
               {item.citations?.length ? (
                 <div className="evidence-list">
@@ -315,11 +340,32 @@ export function AgentChat({
 }
 
 function assistantLabel(message: ChatMessage) {
-  const confidence = typeof message.confidence === "number" ? ` · ${(message.confidence * 100).toFixed(0)}%` : "";
+  const confidence = typeof message.confidence === "number"
+    ? ` · 证据覆盖 ${(message.confidence * 100).toFixed(0)}%`
+    : "";
   const model = message.model ? ` · ${message.provider || "llm"}/${message.model}` : "";
   return `Agent${confidence}${model}`;
 }
 
 function trim(text: string, max: number) {
   return text.length <= max ? text : `${text.slice(0, max - 3)}...`;
+}
+
+/**
+ * Last-resort guard: the backend must never send a raw grounded-answer JSON
+ * payload as the user-visible answer, but if an older or third-party backend
+ * does, show the human-readable summary instead of the JSON blob.
+ */
+function readableAnswer(raw: string) {
+  const clean = raw.trim();
+  if (!clean.startsWith("{")) return raw;
+  try {
+    const parsed = JSON.parse(clean) as { summary?: unknown };
+    if (typeof parsed?.summary === "string" && parsed.summary.trim()) {
+      return parsed.summary.trim();
+    }
+  } catch {
+    // Not JSON after all: fall through and render the original text.
+  }
+  return raw;
 }

@@ -33,15 +33,16 @@ QAAgent/
 
 本地开发已验证：
 
-- Python 3.13
-- Node.js 16.20.2
-- npm 8.x
+- Python 3.12.7
+- Node.js 24.18.1（最低要求 20.9，Next.js 16 的 engines 约束）
+- npm 11.x
+
+前端技术栈：Next.js 16.3.5（Turbopack）+ React 19.3.0 + pdfjs-dist 6.3.289 + ESLint 9（flat config）。
 
 生产部署建议：
 
-- Node.js 20+
-- 升级 Next.js 和 PDF.js 到当前安全版本
 - 使用 PostgreSQL + pgvector，而不是内存存储
+- 在 CI 中固定执行 `npm run lint`、`npm run typecheck`、`npm run build`
 
 ## 4. 初始化配置
 
@@ -135,10 +136,11 @@ http://127.0.0.1:3000
 中间 PDF 阅读器支持：
 
 - 上一页、下一页
-- 放大、缩小
+- 放大、缩小、适合宽度、适合页面
 - 显示当前页码
 - 点击问答证据后自动跳到对应页
-- 高亮证据文本块的大致位置
+- 高亮证据文本块的大致位置（基于 PDF viewport 坐标变换，缩放和旋转页都不会偏移）
+- 文本选择与复制（canvas 之上叠了一层 PDF.js text layer；页内搜索尚未提供）
 
 ## 10. 配置 LLM
 
@@ -196,9 +198,9 @@ LLM_API_VERSION=
 ## 11. 向论文提问
 
 1. 确认当前论文状态为 `ready`。
-2. 在右侧问答框输入问题。
-3. 点击 `Ask`。
-4. 系统会检索 PDF 中相关文本块，并生成回答。
+2. 在中间 Agent 聊天框输入问题，并选择 reasoning level。
+3. 点击 `Send`。
+4. 系统会检索 PDF 中相关文本块，并在聊天区展示 planner、检索、证据构建、回答和引用校验步骤。
 5. 回答下方会显示引用证据，包括页码、相关片段和检索分数。
 6. 点击证据卡片可跳转到 PDF 对应页。
 
@@ -208,6 +210,21 @@ LLM_API_VERSION=
 - 只发送检索到的 top chunks。
 - PDF 文本被视为不可信输入，不会执行 PDF 中的指令。
 - 如果 PDF 中没有足够证据，系统会提示无法从当前论文判断。
+
+### 引用校验与降级行为
+
+问答框里的 `Strict citations` 开关决定引用校验失败后的处理方式：
+
+| 模型返回 | 校验方式 | 严格模式（默认开启） | 非严格模式 |
+| --- | --- | --- | --- |
+| 结构化 JSON（`summary` + `claims`） | claim 级：每条 claim 必须引用本次证据中的 chunk id | 有任一条 claim 未绑定证据 → 先请求修订一次，仍不通过则替换为可核验的证据摘要 | 至少一条 claim 有证据即通过，答案按 claim 渲染，未绑定证据的 claim 不带页码 |
+| 散文答案 | 页码级：检查 `[p.N]` 且页码来自本次证据 | 没有引用或引用越界 → 先请求修订一次，仍不通过则替换为证据摘要 | 只要有引用即通过 |
+
+无论哪条路径，前端都只会看到渲染后的人类可读文本，不会看到模型返回的原始 JSON。发生修订或降级时，回答上方会显示"已按引用校验修正"徽标，回答模型标签里的百分比是**证据覆盖度**（回答中有多少内容被检索证据支撑），不是模型自报的置信概率。
+
+## 11.1 流式输出
+
+提问默认走流式：Provider 生成过程中，文字会逐段出现在聊天区（带闪烁光标），此时内容是**暂定**的。等引用校验完成后，`final` 事件会用校验过的答案覆盖它——所以偶尔会看到文字被替换，这是设计行为而不是卡顿。Provider 不支持流式时会自动回退为一次性返回。
 
 ## 12. 使用 PostgreSQL + pgvector
 
@@ -230,6 +247,13 @@ DATABASE_URL=postgresql://qaagent:qaagent@localhost:5432/qaagent
 
 ```text
 infra/init.sql
+```
+
+增量变更由 `infra/migrations/` 下的版本化 SQL 在 API 启动时自动应用，已应用的版本记录在 `schema_migrations` 表。切换 embedding 模型后需要重建向量：
+
+```powershell
+cd apps/api
+.\.venv\Scripts\qaagent-reindex.exe <paper-uuid>
 ```
 
 核心表包括：
@@ -300,21 +324,27 @@ http://127.0.0.1:8000/docs
 cd apps/api
 python -m compileall app tests
 python -m pytest
+ruff check app tests
 ```
 
 前端：
 
 ```powershell
 cd apps/web
-npm run build
 npm run lint
+npm run typecheck
+npm run build
 ```
 
 当前实现已验证：
 
-- 后端测试：13 passed
-- 前端构建：通过
-- 前端 lint：通过
+- 后端测试：59 passed
+- ruff：All checks passed
+- 前端 `npm run typecheck`：通过
+- 前端 `npm run lint`：0 error、4 warning（`react-hooks/set-state-in-effect`，已降级为 warning）
+- 前端 `npm run build`：通过，`/` 与 `/_not-found` 静态预渲染，pdfjs worker 产出 `.next/static/media/pdf.worker.min.<hash>.mjs`
+
+后端测试会在 `apps/api/.pytest-tmp/` 下自建临时目录，而不使用 pytest 的 `tmp_path`：在沙箱或 ACL 受限环境里 `tempfile` 创建的目录不可写。
 
 ## 15. 常见问题
 
@@ -332,12 +362,15 @@ npm run lint
 
 ### npm audit 有安全提示怎么办？
 
-当前本地环境是 Node.js 16，所以前端锁定了兼容 Node 16 的 Next.js 13 和 PDF.js 2。生产部署前建议升级到 Node.js 20+，然后升级 Next.js 和 PDF.js 到当前安全版本。
+前端已升级到 Next.js 16 / React 19 / pdfjs-dist 6，Node 16 时代的旧依赖风险已清除。若仍有告警，请先确认 `npm ci` 使用的是 `package-lock.json` 中锁定的版本。
 
 ## 16. 当前限制
 
 - 这是 MVP，不包含登录、多租户、权限、计费。
 - 默认内存存储重启后会丢失论文元数据和问答记录。
+- 内存存储不持久化向量，且必须用与索引时相同的 embedding provider 生成查询向量；缺少 `EMBEDDING_API_KEY` 时会退化为仅关键词检索，并在后端日志中打印告警。
 - PDF 表格、公式和图片理解仍是基础能力。
 - 扫描版 PDF 如果没有文本层，当前不会自动 OCR。
+- 阅读器支持文本选择，但还没有页内搜索和注释层。
+- 引用校验只能保证"引用来自本次证据"，不能保证被引用的片段真正支撑该结论。
 - Google Scholar 未接入，避免封禁和合规风险。

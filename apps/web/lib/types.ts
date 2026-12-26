@@ -117,6 +117,8 @@ export type AskPaperResponse = {
   model?: string | null;
   usage?: Record<string, unknown> | null;
   finish_reason?: string | null;
+  /** The first answer failed citation verification and was corrected. */
+  corrected?: boolean;
 };
 
 export type ReasoningLevel = "fast" | "balanced" | "deep";
@@ -153,6 +155,8 @@ export type AgentChatRequest = {
   strict_citations: boolean;
   top_k?: number | null;
   llm_config?: LLMConfig | null;
+  /** Stream provisional `token` events while the provider generates. */
+  stream?: boolean;
 };
 
 export type ChatMessage = {
@@ -164,6 +168,9 @@ export type ChatMessage = {
   model?: string | null;
   steps?: AgentRunStep[];
   pending?: boolean;
+  /** Token events are still arriving; `final` will replace the text. */
+  streaming?: boolean;
+  corrected?: boolean;
 };
 
 export type AgentSession = {

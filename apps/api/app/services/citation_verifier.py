@@ -39,25 +39,45 @@ class CitationVerifier:
             if not claim.evidence_chunk_ids
             or any(chunk_id not in evidence for chunk_id in claim.evidence_chunk_ids)
         ]
-        if missing:
+        grounded_count = len(answer.claims) - len(missing)
+        # Strict mode requires every claim to be grounded. Non-strict mode only
+        # requires that the answer is not entirely ungrounded, mirroring the
+        # page-level verifier where any grounded citation is enough.
+        if strict and missing:
             return CitationVerification(
                 ok=False,
                 cited_pages=[],
                 missing_citations=True,
                 detail=f"{len(missing)} claims were not grounded in the evidence packet.",
             )
+        if not strict and grounded_count == 0:
+            return CitationVerification(
+                ok=False,
+                cited_pages=[],
+                missing_citations=True,
+                detail="No claim in the structured answer was grounded in the evidence packet.",
+            )
         cited_pages = sorted(
             {
                 evidence[chunk_id].page_number
                 for claim in answer.claims
                 for chunk_id in claim.evidence_chunk_ids
+                if chunk_id in evidence
             }
+        )
+        detail = (
+            "Every structured claim is linked to retrieved evidence chunks."
+            if not missing
+            else (
+                f"{len(missing)} of {len(answer.claims)} claims were not grounded in the "
+                "evidence packet."
+            )
         )
         return CitationVerification(
             ok=True,
             cited_pages=cited_pages,
             missing_citations=False,
-            detail="Every structured claim is linked to retrieved evidence chunks.",
+            detail=detail,
         )
 
     def verify(self, answer: str, packet: EvidencePacket, strict: bool) -> CitationVerification:

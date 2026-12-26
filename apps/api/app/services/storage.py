@@ -20,7 +20,12 @@ from app.models.schemas import (
     SourceIds,
     TextChunk,
 )
-from app.services.embedding import cosine_similarity, keyword_overlap, stable_embedding
+from app.services.embedding import (
+    EmbeddingProvider,
+    cosine_similarity,
+    keyword_overlap,
+    stable_embedding,
+)
 
 
 def utcnow() -> datetime:
@@ -73,7 +78,14 @@ class PaperRepository(Protocol):
         version: str,
     ) -> None: ...
 
-    async def search_chunks(self, paper_id: UUID, query: str, limit: int) -> list[TextChunk]: ...
+    async def search_chunks(
+        self,
+        paper_id: UUID,
+        query: str,
+        limit: int,
+        *,
+        lexical_query: str | None = None,
+    ) -> list[TextChunk]: ...
 
     async def get_chunk(self, paper_id: UUID, chunk_id: UUID) -> TextChunk | None: ...
 
@@ -121,8 +133,17 @@ class PaperRepository(Protocol):
 
 
 class InMemoryPaperRepository:
-    def __init__(self, embedding_dimensions: int = 384) -> None:
+    def __init__(
+        self,
+        embedding_dimensions: int = 384,
+        embedding_provider: EmbeddingProvider | None = None,
+    ) -> None:
         self.embedding_dimensions = embedding_dimensions
+        # Query embeddings must come from the same provider that indexed the
+        # chunks. Without a provider the repository keeps the deterministic
+        # local hash embedding, which is only consistent with chunks that were
+        # indexed by ``HashEmbeddingProvider`` (offline runs and tests).
+        self.embedding_provider = embedding_provider
         self.papers: dict[UUID, Paper] = {}
         self.assets: dict[UUID, PdfAsset] = {}
         self.pages: dict[UUID, list[PdfPage]] = defaultdict(list)
@@ -299,16 +320,36 @@ class InMemoryPaperRepository:
             }
         )
 
-    async def search_chunks(self, paper_id: UUID, query: str, limit: int) -> list[TextChunk]:
-        query_embedding = stable_embedding(query, self.embedding_dimensions)
+    async def search_chunks(
+        self,
+        paper_id: UUID,
+        query: str,
+        limit: int,
+        *,
+        lexical_query: str | None = None,
+    ) -> list[TextChunk]:
+        query_embedding = await self._embed_query(query)
+        lexical = lexical_query or query
         scored: list[TextChunk] = []
         for chunk in self.chunks.get(paper_id, []):
             embedding = self.embeddings.get(chunk.id, [])
             vector_score = cosine_similarity(query_embedding, embedding)
-            lexical_score = keyword_overlap(query, chunk.text)
+            lexical_score = keyword_overlap(lexical, chunk.text)
             score = (0.72 * vector_score) + (0.28 * lexical_score)
             scored.append(chunk.model_copy(update={"score": round(score, 6)}))
         return sorted(scored, key=lambda item: item.score or 0, reverse=True)[:limit]
+
+    async def _embed_query(self, query: str) -> list[float]:
+        """Embed the query with the indexing provider so both sides match.
+
+        The PostgreSQL backend embeds the query with
+        ``create_embedding_provider(settings)``; the in-memory backend has to
+        use the same provider, otherwise the cosine term compares vectors from
+        two unrelated spaces and retrieval silently degrades to keyword-only.
+        """
+        if self.embedding_provider is not None:
+            return await self.embedding_provider.embed_query(query)
+        return stable_embedding(query, self.embedding_dimensions)
 
     async def get_chunk(self, paper_id: UUID, chunk_id: UUID) -> TextChunk | None:
         for chunk in self.chunks.get(paper_id, []):

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import AsyncIterator
 from uuid import UUID
@@ -10,10 +11,12 @@ from app.models.schemas import (
     AgentChatRequest,
     AgentSession,
     AskPaperResponse,
+    EvidencePacket,
+    GroundedAnswer,
     LLMConfig,
     PaperDetail,
 )
-from app.services.citation_verifier import CitationVerifier
+from app.services.citation_verifier import CitationVerification, CitationVerifier
 from app.services.evidence_builder import (
     EvidenceBuilder,
     claims_to_citations,
@@ -22,11 +25,15 @@ from app.services.evidence_builder import (
 )
 from app.services.llm_providers import (
     answer_with_evidence,
+    answer_with_evidence_stream,
     default_model_for_provider,
     parse_grounded_answer,
+    revise_grounded_answer,
 )
 from app.services.retrieval import RetrievalService
 from app.services.storage import PaperRepository
+
+logger = logging.getLogger(__name__)
 
 
 class PaperChatAgent:
@@ -206,30 +213,75 @@ class PaperChatAgent:
         structured_answer = None
         structured_verification = None
         if selected_config:
-            result = await answer_with_evidence(selected_config, paper, packet, history)
-            answer = result.content
-            provider = result.provider
-            model = result.model
-            usage = result.usage
-            finish_reason = result.finish_reason
-            confidence = min(0.92, 0.5 + (len(packet.items) * 0.05))
+            provider = selected_config.provider
+            model = selected_config.model
+            usage = None
+            finish_reason = None
+            content = ""
+            if request.stream:
+                buffered: list[str] = []
+                try:
+                    async for delta in answer_with_evidence_stream(
+                        selected_config, paper, packet, history
+                    ):
+                        if delta.usage:
+                            usage = delta.usage
+                        if delta.finish_reason:
+                            finish_reason = delta.finish_reason
+                        if not delta.text:
+                            continue
+                        buffered.append(delta.text)
+                        # Provisional output: the text below is still verified
+                        # before `final` becomes authoritative.
+                        yield AgentChatEvent(
+                            event="token",
+                            run_id=run_id,
+                            session_id=session.id,
+                            payload={"delta": delta.text},
+                        )
+                    content = "".join(buffered).strip()
+                except Exception as exc:
+                    content = "".join(buffered).strip()
+                    if content:
+                        # Keep whatever the user already saw when the provider
+                        # dies mid-stream.
+                        finish_reason = "stream_interrupted"
+                        logger.warning("Streaming answer interrupted: %s", exc)
+                    else:
+                        # Nothing was streamed: retry as a normal request below,
+                        # which also re-raises if the provider is really down.
+                        logger.warning("Streaming answer failed, retrying without streaming: %s", exc)
+            if not request.stream or not content.strip():
+                # Not requested, or the provider produced nothing while
+                # streaming: fall back to the non-streaming grounded-answer call.
+                result = await answer_with_evidence(selected_config, paper, packet, history)
+                content = result.content
+                usage = result.usage if result.usage else usage
+                finish_reason = result.finish_reason or finish_reason
             try:
-                structured_answer = parse_grounded_answer(result.content)
+                structured_answer = parse_grounded_answer(content)
+            except ValueError:
+                structured_answer = None
+            if structured_answer is not None:
                 structured_verification = self.citation_verifier.verify_claims(
                     structured_answer, packet, request.strict_citations
                 )
-                if structured_verification.ok:
-                    answer = render_grounded_answer(packet, structured_answer)
-                    citations = claims_to_citations(packet, structured_answer)
-            except ValueError:
-                structured_answer = None
+                # Always render from the parsed structure. Keeping the raw model
+                # output as the answer here would surface the grounded-answer
+                # JSON to the user whenever claim verification fails outside
+                # strict mode.
+                answer = render_grounded_answer(packet, structured_answer)
+                citations = claims_to_citations(packet, structured_answer)
+            else:
+                answer = content
+                citations = evidence_to_citations(packet)
         else:
             answer = self._local_answer(packet)
+            citations = evidence_to_citations(packet)
             provider = "local"
             model = "evidence-fallback"
             usage = None
             finish_reason = None
-            confidence = min(0.72, 0.38 + (len(packet.items) * 0.04))
         await self.repository.add_agent_run_step(
             run_id,
             "answer_with_citations",
@@ -249,22 +301,66 @@ class PaperChatAgent:
 
         verify_started = time.perf_counter()
         yield self._tool_event(run_id, session.id, "tool_started", "citation_verifier", "检查答案是否包含页码引用")
-        abstained = bool(
-            structured_answer
-            and structured_answer.abstained
-            and structured_verification
-            and structured_verification.ok
-        )
+        abstained = bool(structured_answer and structured_answer.abstained)
+        # A structured answer is judged claim by claim; a prose answer can only
+        # be judged page by page.
         verification = (
             structured_verification
-            if structured_verification and structured_verification.ok
+            if structured_verification is not None
             else self.citation_verifier.verify(answer, packet, request.strict_citations)
         )
+        corrected = False
+        if request.strict_citations and not verification.ok:
+            if selected_config is not None:
+                revision_started = time.perf_counter()
+                yield self._tool_event(
+                    run_id, session.id, "tool_started", "citation_revision", "引用校验未通过，请求修订一次"
+                )
+                revised = await self._revise_answer(
+                    selected_config, paper, packet, history, answer, verification.detail
+                )
+                revised_verification = (
+                    self.citation_verifier.verify(revised, packet, strict=True)
+                    if revised.strip()
+                    else None
+                )
+                if revised_verification is not None and revised_verification.ok:
+                    answer = revised
+                    verification = revised_verification
+                    citations = evidence_to_citations(packet)
+                    corrected = True
+                    # The revision returns prose, so the returned text is no
+                    # longer the rendered structured answer.
+                    structured_answer = None
+                await self.repository.add_agent_run_step(
+                    run_id,
+                    "citation_revision",
+                    "succeeded" if corrected else "failed",
+                    (
+                        "Revised answer passed citation verification."
+                        if corrected
+                        else f"Revision still failed: {verification.detail}"
+                    ),
+                    elapsed_ms=_elapsed_ms(revision_started),
+                    payload={"previous_failure": verification.detail, "corrected": corrected},
+                )
+                yield self._tool_event(
+                    run_id,
+                    session.id,
+                    "tool_finished",
+                    "citation_revision",
+                    "修订后的回答通过引用校验" if corrected else "修订后仍未通过引用校验",
+                    {"corrected": corrected},
+                )
         if request.strict_citations and not verification.ok:
             answer = self._strict_fallback(packet, verification.detail)
+            citations = evidence_to_citations(packet)
             verification = self.citation_verifier.verify(answer, packet, request.strict_citations)
-            abstained = verification.missing_citations
-            confidence = min(confidence, 0.54)
+            abstained = not verification.ok
+            corrected = True
+            # The returned text is now a verbatim evidence summary.
+            structured_answer = None
+        confidence = evidence_coverage(packet, structured_answer, verification)
         await self.repository.add_agent_run_step(
             run_id,
             "citation_verifier",
@@ -292,6 +388,7 @@ class PaperChatAgent:
             model=model,
             usage=usage,
             finish_reason=finish_reason,
+            corrected=corrected,
         )
         await self.repository.add_qa_message(
             paper.id,
@@ -307,6 +404,25 @@ class PaperChatAgent:
             session_id=session.id,
             payload=response.model_dump(mode="json"),
         )
+
+    async def _revise_answer(
+        self,
+        config: LLMConfig,
+        paper: PaperDetail,
+        packet,
+        history: str,
+        previous_answer: str,
+        failure_detail: str,
+    ) -> str:
+        """Give the model one chance to repair a failed citation check."""
+        try:
+            result = await revise_grounded_answer(
+                config, paper, packet, history, previous_answer, failure_detail
+            )
+        except Exception as exc:
+            logger.warning("Citation revision call failed: %s", exc)
+            return ""
+        return result.content.strip()
 
     async def _session_for_request(self, request: AgentChatRequest) -> AgentSession:
         if request.session_id:
@@ -384,6 +500,35 @@ class PaperChatAgent:
 
 def _elapsed_ms(started: float) -> int:
     return int((time.perf_counter() - started) * 1000)
+
+
+def evidence_coverage(
+    packet: EvidencePacket,
+    structured_answer: GroundedAnswer | None,
+    verification: CitationVerification,
+) -> float:
+    """Share of the returned answer that is actually tied to retrieved evidence.
+
+    Replaces the previous heuristic that only counted evidence chunks. A
+    structured answer is scored by its grounded-claim ratio; a prose answer (or
+    a downgraded evidence summary) scores 1.0 when its citations all come from
+    the evidence packet and 0.0 when nothing could be verified.
+    """
+    if not packet.items:
+        return 0.0
+    if structured_answer is not None:
+        claims = structured_answer.claims
+        if structured_answer.abstained or not claims:
+            return 0.0
+        evidence_ids = {item.chunk_id for item in packet.items}
+        grounded = sum(
+            1
+            for claim in claims
+            if claim.evidence_chunk_ids
+            and all(chunk_id in evidence_ids for chunk_id in claim.evidence_chunk_ids)
+        )
+        return round(grounded / len(claims), 4)
+    return 1.0 if verification.ok else 0.0
 
 
 def _trim(text: str, max_chars: int) -> str:

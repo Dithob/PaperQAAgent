@@ -158,12 +158,24 @@ Agent 调用 LLM 时发送：
 
 ### 当前引用校验边界
 
-目前校验器主要检查：
+`CitationVerifier` 现在有两条路径：
 
-- 回答是否包含页码格式 `[p.N]`。
-- 回答中的页码是否出现在本次 evidence packet。
+- **claim 级**（`verify_claims`）：Provider 返回结构化 grounded-answer JSON（`{"summary","claims":[{"text","evidence_chunk_ids"}],"abstained"}`）时使用。严格模式下每条 claim 都必须引用本次 evidence packet 中的 chunk id，否则答案会被替换成 `_strict_fallback` 生成的可核验证据摘要；非严格模式下只要求至少有一条 claim 被证据支撑。
+- **页码级**（`verify`）：Provider 返回散文答案时使用，检查回答是否包含 `[p.N]`，以及这些页码是否来自本次 evidence packet。
 
-它还不能证明回答中的每个独立事实都被对应 chunk 充分支持。后续需要升级为 claim-level citation verifier，并在必要时进行一次回答修订或拒答。
+`paper_agent` 保证任何情况下都不会把模型返回的原始 JSON 直接当作答案展示：结构化答案一律先经 `render_grounded_answer` 渲染再返回。
+
+严格模式下校验失败会触发一次**修订**：`revise_grounded_answer` 把失败原因和原答案一起回传给模型，要求它只依据同一份证据重写。修订通过就采用修订稿（`corrected=true`）；仍不通过才降级为 `_strict_fallback` 的证据摘要（同样 `corrected=true`）。修订过程会记录 `citation_revision` run step。
+
+两条路径都还不能证明被引用的 chunk 真正蕴含 claim 文本，这是当前引用保真的最后一道缺口。
+
+### confidence 语义
+
+`confidence` 不再是"证据条数启发式"，而是**证据覆盖度**（`evidence_coverage`）：
+
+- 结构化答案：被证据支撑的 claim 数 / claim 总数；拒答或无 claim 时为 0。
+- 散文答案或降级后的证据摘要：引用全部来自证据包时为 1.0，否则 0.0。
+- 前端展示为"证据覆盖 xx%"，同时用徽标区分"已按引用校验修正"。
 
 ## 六、后端模块职责
 
@@ -172,13 +184,14 @@ Agent 调用 LLM 时发送：
 | `paper_sources.py` | 调用真实论文源、统一字段、错误隔离、去重 |
 | `import_service.py` | 根据 DOI/ID/PDF URL 导入论文并触发 PDF 流程 |
 | `pdf_service.py` | 保存上传/下载 PDF，解析页、块、章节和 bbox |
-| `retrieval.py` | 根据 reasoning level 创建召回计划并调用仓储检索 |
+| `retrieval.py` | 根据 reasoning level 创建召回计划；语义查询保持原问题，扩展词只用于词法项 |
 | `evidence_builder.py` | 把 TextChunk 转成 EvidencePacket/Citation |
-| `citation_verifier.py` | 检查页码引用是否存在且来自当前证据 |
-| `llm_providers.py` | Provider 模板、请求格式和模型调用适配 |
+| `citation_verifier.py` | 检查页码/claim 引用是否存在且来自当前证据 |
+| `llm_providers.py` | Provider 模板、请求格式、非流式 `chat()` 与流式 `chat_stream()` 适配 |
 | `paper_agent.py` | 编排 Agent 步骤、会话、run、LLM、拒答和 SSE 事件 |
 | `qa_agent.py` | 旧 `/papers/{paper_id}/ask` 兼容入口 |
-| `storage.py` | PaperRepository 协议和内存实现 |
+| `storage.py` | PaperRepository 协议和内存实现；内存实现可注入 embedding provider，保证查询向量与索引向量同源 |
+| `database.py` | 按 `STORAGE_BACKEND` 选择仓储；为内存实现解析并缓存 embedding provider，缺 key 时降级为本地 hash 向量并告警 |
 | `postgres_storage.py` | PostgreSQL + pgvector 实现 |
 | `agent_tools.py` | 稳定的论文工具 facade，供后续更复杂编排复用 |
 
@@ -238,7 +251,7 @@ final
 error
 ```
 
-当前后端实际发送的是 `run_started`、`tool_started`、`tool_finished`、`final`、`error`。`token` 已纳入类型设计，但还没有接入 Provider 的真实 token 流。
+当前后端发送的是 `run_started`、`tool_started`、`tool_finished`、`token`、`final`、`error`。请求里 `stream=true` 时，Provider 的增量文本会逐段以 `token` 事件下发；`final` 仍是权威答案，会覆盖已流式渲染的暂定文本。Provider 拒绝流式或没有产出时，Agent 自动退回一次非流式调用。
 
 ### 设置和 Provider
 
@@ -335,11 +348,11 @@ LLM_API_VERSION=
 当前项目是在以下环境验证的：
 
 - Python 3.12.7（apps/api/.venv）
-- Node.js 16 / Next.js 13.5.11 / PDF.js 2.16
+- Node.js 24.18.1 / Next.js 16.3.5（Turbopack）/ React 19.3.0 / pdfjs-dist 6.3.289
 - Ollama 0.5.11（可选本地部署；dimensions 参数需 0.11+）
 - GPU：RTX 4070 8GB（本地 Ollama 量化模型参考）
 
-生产环境建议升级到 Node.js 20+，再升级 Next.js 和 PDF.js 到当前安全版本。
+前端最低要求 Node.js 20.9（Next 16 的 engines 约束）。ESLint 固定在 9.x：`eslint-config-next` 16 内置的 `eslint-plugin-react` 尚不兼容 ESLint 10（会报 `contextOrFilename.getFilename is not a function`）。
 
 ### 启动
 
@@ -374,55 +387,57 @@ python -m pytest
 
 cd ..\web
 npm run lint
-tsc --noEmit
+npm run typecheck
 npm run build
 ```
 
 最近一次稳定验证结果：
 
-- 后端测试：43 passed（含 DashScope 原生 embedding、多厂商 provider 模板、LLM 请求格式等用例）。
+- 后端测试：59 passed（新增流式 token、流式失败回退、引用修订、证据覆盖度、语义/词法查询拆分等用例）。
 - ruff：All checks passed。
-- 前端 TypeScript 检查（tsc --noEmit）：通过。
-- 线上验证：`qwen3.7-text-embedding` 通过 DashScope 原生端点真实调用成功，返回 1024 维向量。
-- 前端 build 曾通过；最近一次左右面板布局调整后的 build 被本地 `.next/trace` 文件锁占用，报 `EPERM`，需要停止占用该文件的 Node/Next 进程后重试。
+- 前端 `npm run typecheck`（tsc --noEmit）：通过。
+- 前端 `npm run lint`（ESLint 9 + `eslint.config.mjs` flat config）：0 error、4 warning（`react-hooks/set-state-in-effect`，已降级为 warning 并记录为后续专项）。
+- 前端 `npm run build`（Next 16 + Turbopack）：通过，`/` 与 `/_not-found` 均为静态预渲染；pdfjs worker 资源产出为 `.next/static/media/pdf.worker.min.<hash>.mjs`。
+- 浏览器链路：API `http://127.0.0.1:8000/health` 返回 `{"status":"ok"}`，Web `http://127.0.0.1:3000` 返回 200 且 SSR HTML 含工作台结构；`/api/settings/llm/providers` 返回 18 个模板，CORS 放行 `http://localhost:3000`。
+- 前端命令在沙箱内会被 `spawn EPERM` 阻断（Next 需要 fork 子进程并使用管道 stdio），需在非沙箱 shell 中执行 `next dev` / `next build`。
+- 线上验证：`qwen3.7-text-embedding` 通过 DashScope 原生端点真实调用成功，返回 1024 维向量（历史结论，本轮未复测）。
+- 前端 lint/build 曾长期被 `.next` 缓存锁阻塞（EPERM）：该目录由早期沙箱会话创建后被拒绝型 ACL 锁死，已删除重建；现在 `npm run build` 可正常复现。
+- 后端测试不再依赖 pytest 的 `tmp_path` fixture：在沙箱/ACL 受限环境下 `tempfile` 创建的目录不可写，`test_pdf_service.py` 改为在 `apps/api/.pytest-tmp/`（已 gitignore）下自建临时目录并自行清理。
 
 ## 十一、已知问题和技术债务
 
 按优先级排序：
 
-1. PDF 阅读器仍以 canvas 为主，没有完整的 PDF.js text layer，因此文本选中/复制体验不完整。
-2. `token` SSE 类型已定义，但 LLM Provider 当前是非流式请求，前端实际看到的是工具步骤和最终答案。
-3. 引用校验只到页码级，尚未做到 claim-level 支持验证。
-4. Embedding 已支持多厂商（默认阿里百炼 `qwen3.7-text-embedding`，走 DashScope 原生端点，已线上验证为 1024 维；另含 OpenAI、硅基流动、智谱、OpenRouter、自定义 OpenAI 兼容端点）和本机 Ollama 本地部署；`hash` 仅用于离线测试。当前 pgvector schema 为 `vector(1024)`（migration 002）；更换为不同原生维度的模型需全量重新索引并迁移 schema。
-5. `balanced/deep` 目前只是查询关键词扩展，不是完整的 query rewrite、子问题分解或 reranker。
+1. PDF 阅读器已在 canvas 之上渲染 PDF.js text layer（支持选择/复制），但还没有页内搜索、注释层和"适合选区"。
+2. `token` 流式已接通（OpenAI 兼容 / Azure / Anthropic / Gemini 四条通道）。遗留项：流式模式下部分 Provider 不回传 usage；流式中断只能保留已收到的片段（`finish_reason=stream_interrupted`），没有自动续写。
+3. 引用校验失败已会触发一次修订（`citation_revision`）。仍未解决的是最后一层：两条校验路径都只能证明"引用存在且来自证据包"，不能证明 chunk 真正蕴含 claim 文本。
+4. `balanced/deep` 的语义查询与词法查询已拆分（embedding 只用原问题）。下一步是加 reranker 与 section-aware 检索；当前仍没有 LLM query rewrite 或子问题分解。
+5. Embedding 已支持多厂商（默认阿里百炼 `qwen3.7-text-embedding`，走 DashScope 原生端点，已线上验证为 1024 维；另含 OpenAI、硅基流动、智谱、OpenRouter、自定义 OpenAI 兼容端点）和本机 Ollama 本地部署；`hash` 仅用于离线测试。当前 pgvector schema 为 `vector(1024)`（migration 002）；更换为不同原生维度的模型需全量重新索引并迁移 schema。内存后端不持久化向量，且缺少 `EMBEDDING_API_KEY` 时会退化为仅关键词检索（有告警日志），需要显式确认。
 6. 扫描版 PDF 没有 OCR fallback。
 7. 表格、公式、图片和图注解析仍然基础。
-8. PostgreSQL 已有版本化 migration（`infra/migrations/` + `schema_migrations`，启动时自动应用），但本机无 Docker/psql，尚未做实库验证。
+8. PostgreSQL 已有版本化 migration（`infra/migrations/` + `schema_migrations`，启动时自动应用），但本机无 Docker/psql，尚未做实库验证。另外 `infra/init.sql` 已经是 `vector(1024)`，而 migration 001 又改成 `vector(1536)`、002 再改回 `1024`，全新库会经历两次破坏性类型转换；已决定不回溯修改已应用的 migration，仅在实库验证失败时才新增归一化 migration。
 9. Agent 当前只支持 `current_paper`，后续再扩展论文库和联网工具。
-10. 前端仍使用 Next.js 13/Node 16 兼容组合，生产部署前需要升级。
+10. 前端依赖已升级到 Next 16 / React 19 / pdfjs-dist 6。遗留项：`react-hooks/set-state-in-effect` 对 4 处既有写法（AgentChat 切换论文时重置、PdfReader 无 PDF 时重置与跳转引用页、SettingsPanel 读取本地配置）降级为 warning，需要在有浏览器验证的前提下按 React 官方"派生状态/重挂载"建议重构；ESLint 10 需等 `eslint-config-next` 更新内置插件后再跟进。
 
 ## 十二、建议下一步
 
-### 第一优先级：阅读器可用性
+### 第一优先级：检索与引用保真
 
-- 在 PDF.js 页面容器中增加 text layer 和 annotation layer。
-- 支持文本选择、复制、页面内搜索和快捷跳页。
-- 修正 bbox 与 PDF viewport 的坐标变换，避免缩放后高亮偏移。
-- 增加“适合宽度”和“适合页面”按钮。
+- 引入 reranker 和 section-aware retrieval；当前只有 embedding + 关键词/trigram 混合打分。
+- 评估 LLM query rewrite 与子问题分解，替换现在的固定词表扩展。
+- 增加 claim 蕴含校验（当前只验证"引用来自证据包"）。
 
-### 第二优先级：Agent 回答质量
+### 第二优先级：可恢复运行
 
-- 检索已接入真实 embedding（多厂商 + Ollama 本地），下一步补 BM25/pg_trgm 混合检索和 reranker。
-- 引入 section-aware retrieval，避免只靠关键词扩展。
-- 让回答先生成 claim 列表，再为每个 claim 分配证据。
-- 引用不通过时触发一次修订；修订仍不通过则明确拒答。
-
-### 第三优先级：真实流式和可恢复运行
-
-- 在 OpenAI-compatible、Anthropic、Gemini 等 Provider 中增加统一 async streaming interface。
-- `PaperChatAgent` 逐个发送 `token` 事件，而不是等待完整回答后一次性发送 `final`。
-- 增加 run 取消、超时、重试和失败恢复。
+- 增加 run 取消、超时、重试和失败恢复；流式中断目前只保留已收到的片段。
+- 让 `final` 之后的后台任务（如重索引）可观测、可重试。
 - 当工具数量和流程复杂度明显增加后，再评估 LangGraph；当前轻量自研编排足够支撑单论文 v1。
+
+### 第三优先级：阅读器与前端收尾
+
+- 页内搜索、注释层、"适合选区"。
+- 按 React 官方建议重构 4 处 `set-state-in-effect`，去掉 warning 降级。
+- 等 `eslint-config-next` 兼容后升级到 ESLint 10。
 
 ### 第四优先级：论文库能力
 
@@ -433,18 +448,20 @@ npm run build
 ## 十三、交接验收清单
 
 - [x] `.env` 已从 `.env.example` 创建并包含 DashScope Key。
-- [ ] API `/health` 返回 `{"status":"ok"}`。
-- [ ] Web 可以打开并看到 Paper Agent 工作台。
-- [ ] 论文搜索返回真实 source 状态，而不是 mock。
+- [x] API `/health` 返回 `{"status":"ok"}`。
+- [ ] Web 可以打开并看到 Paper Agent 工作台。**（需人工浏览器验证）**
+- [ ] 论文搜索返回真实 source 状态，而不是 mock。**（需人工浏览器验证）**
 - [x] 本地 PDF 解析与索引测试通过（进入 `ready`）。
-- [ ] Agent 问答显示 planner、检索、证据构建和引用校验步骤。
-- [ ] 回答包含引用证据卡片，点击后能跳转 PDF 页码。
-- [ ] 左侧论文库可以收起、展开和拖宽。
-- [ ] 右侧 PDF 阅读器可以收起、展开和拖宽。
-- [ ] 任一侧收起后，Agent 主区没有大块空白。
+- [ ] Agent 问答显示 planner、检索、证据构建和引用校验步骤。**（需人工浏览器验证）**
+- [ ] 回答包含引用证据卡片，点击后能跳转 PDF 页码。**（需人工浏览器验证）**
+- [ ] 左侧论文库可以收起、展开和拖宽。**（需人工浏览器验证）**
+- [ ] 右侧 PDF 阅读器可以收起、展开和拖宽。**（需人工浏览器验证）**
+- [ ] 任一侧收起后，Agent 主区没有大块空白。**（需人工浏览器验证）**
 - [x] 未配置 LLM 时，本地降级回答仍然可用（Agent 测试覆盖）。
 - [x] 配置 Provider 后，API Key 不进入数据库和 run step payload（接口测试覆盖）。
-- [x] 后端测试 43 passed、ruff 通过、前端 TypeScript 检查通过。
+- [x] 内存后端检索使用与索引一致的 embedding provider（回归测试覆盖）。
+- [x] 非严格模式下模型返回的原始 JSON 不会作为答案展示（回归测试覆盖）。
+- [x] 后端测试 59 passed、ruff 通过、前端 typecheck / lint / build 通过。
 - [x] 真实 embedding 线上验证：`qwen3.7-text-embedding` 走 DashScope 原生端点返回 1024 维向量。
 - [ ] PostgreSQL migration 实库验证（本机无 Docker/psql，待补）。
 

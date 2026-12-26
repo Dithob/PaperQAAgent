@@ -2,7 +2,6 @@ import type {
   AgentChatEvent,
   AgentChatRequest,
   AgentSession,
-  AskPaperResponse,
   ChatMessage,
   LLMConfig,
   LLMProviderTemplate,
@@ -83,19 +82,6 @@ export async function uploadPaper(form: FormData): Promise<PaperDetail> {
 export async function getPaper(id: string): Promise<PaperDetail> {
   const response = await fetch(`${API_URL}/api/papers/${id}`);
   return hydratePaperDetail(await parseJson<PaperDetail>(response));
-}
-
-export async function askPaper(id: string, question: string, llmConfig?: LLMConfig | null): Promise<AskPaperResponse> {
-  const response = await fetch(`${API_URL}/api/papers/${id}/ask`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      question,
-      top_k: 6,
-      llm_config: llmConfig || undefined
-    })
-  });
-  return parseJson<AskPaperResponse>(response);
 }
 
 export async function streamAgentChat(

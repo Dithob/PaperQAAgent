@@ -228,6 +228,9 @@ class AskPaperResponse(BaseModel):
     model: str | None = None
     usage: dict[str, Any] | None = None
     finish_reason: str | None = None
+    # True when the model's first answer failed citation verification and the
+    # text returned to the client is a corrected or evidence-summary version.
+    corrected: bool = False
     model_config = ConfigDict(json_schema_extra={"examples": []})
 
 
@@ -306,6 +309,10 @@ class AgentChatRequest(BaseModel):
     strict_citations: bool = True
     top_k: int | None = Field(default=None, ge=1, le=12)
     llm_config: LLMConfig | None = None
+    # Ask the agent to emit `token` events while the provider generates. The
+    # streamed text is provisional: `final` stays authoritative because the
+    # answer is still verified before it is returned.
+    stream: bool = False
 
 
 class AgentChatEvent(BaseModel):

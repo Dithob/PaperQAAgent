@@ -44,9 +44,8 @@ The answerer receives retrieved evidence excerpts, not the full PDF by default. 
 ### Requirements
 
 - Python 3.11 or newer
-- Node.js 16 or newer for the current Next.js 13 setup
+- Node.js 20.9 or newer for the Next.js 16 frontend (Turbopack is the default bundler)
 - Docker Desktop only if PostgreSQL persistence is needed
-- Node.js 20+ and current patched frontend dependencies are recommended before production deployment
 
 ### 1. Create local configuration
 
@@ -223,7 +222,9 @@ LLM_API_VERSION=
 `mistral`, `moonshot`, `openrouter`, `ollama`, ...). `LLM_MODEL` defaults to
 the provider's default model, and `LLM_PROVIDER=openai` falls back to
 `OPENAI_API_KEY`/`OPENAI_CHAT_MODEL`.
-Without an available answer provider, the Agent returns a local evidence-summary answer. Real PDF indexing requires the configured embedding provider; use `EMBEDDING_PROVIDER=hash` only for explicit offline tests. The current answer provider calls are non-streaming: the SSE endpoint reports Agent steps and the final answer, while the `token` event is reserved for future token-level streaming.
+Without an available answer provider, the Agent returns a local evidence-summary answer. Real PDF indexing requires the configured embedding provider; use `EMBEDDING_PROVIDER=hash` only for explicit offline tests. Answers stream by default: the client sends `stream: true`, the Agent emits `token` events while the provider generates, and `final` carries the verified answer.
+
+Retrieval needs the same embedding provider on both sides. The in-memory backend embeds every query with the configured provider, and falls back to the deterministic local hash embedding only when that provider cannot be built (for example a missing `EMBEDDING_API_KEY`), logging a warning because remotely indexed chunks are then reachable by keyword matching alone. Switching `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL` or `EMBEDDING_DIMENSIONS` therefore invalidates existing vectors: restart with `STORAGE_BACKEND=memory` and re-upload, or run `qaagent-reindex` per paper with PostgreSQL.
 
 ## Agent and retrieval behavior
 
@@ -235,7 +236,9 @@ The Agent pipeline is implemented in `apps/api/app/services/paper_agent.py` and 
 | `balanced` | 8 | Add method, result, evidence, conclusion, and limitation terms |
 | `deep` | 12 | Add broader abstract, method, experiment, analysis, limitation, and conclusion terms |
 
-`balanced` and `deep` currently use lightweight keyword expansion, not LLM query rewriting, sub-question planning, or reranking. Citation verification is currently page-level: it checks that cited pages appear in the current evidence packet, but it does not yet prove support for every individual claim.
+`balanced` and `deep` expand only the lexical half of the query: the embedding always sees the original question, while the keyword term gets the method/results/conclusion vocabulary. This is still lightweight term expansion, not LLM query rewriting, sub-question planning, or reranking.
+
+Citation verification runs in two modes. When the provider returns the structured grounded-answer JSON, verification is claim-level: every claim must reference chunk ids from the current evidence packet. When the provider returns prose, verification is page-level and only checks that cited pages appear in the evidence packet. In strict mode a failed check triggers one revision request; if the revision also fails, the answer is replaced by a verifiable evidence summary and `corrected` is set on the response. `confidence` reports evidence coverage — the share of the returned answer that is tied to retrieved evidence — rather than a model-reported probability.
 
 ## API surface
 
@@ -258,7 +261,7 @@ GET  /api/agent/sessions?paper_id={paper_id}
 GET  /api/agent/sessions/{session_id}/messages
 ```
 
-The Agent stream currently emits `run_started`, `tool_started`, `tool_finished`, `final`, and `error`. `token` is part of the public event model but is not emitted by the current non-streaming providers.
+The Agent stream emits `run_started`, `tool_started`, `tool_finished`, `token`, `final`, and `error`. `token` events are provisional — the text is replaced by the verified answer in `final`. Providers that reject streaming (or return nothing) fall back to one non-streaming request, so the same client flag works everywhere.
 
 ### Settings and health
 
@@ -303,12 +306,14 @@ python -m pytest
 ruff check app tests
 ```
 
+The backend suite provisions its own temporary directory under `apps/api/.pytest-tmp/` (git-ignored) instead of using the pytest `tmp_path` fixture, because sandboxed or ACL-hardened environments do not allow writes into `tempfile`-created directories.
+
 Frontend checks:
 
 ```powershell
 cd apps/web
 npm run lint
-npx tsc --noEmit
+npm run typecheck
 npm run build
 ```
 
@@ -321,13 +326,13 @@ npm run build
 
 ## Known limitations and next priorities
 
-- The PDF reader is canvas-first and does not yet provide a complete PDF.js text layer for selection and copying.
+- The PDF reader renders a PDF.js text layer over the canvas, so text selection and copying work; in-page search and fit-to-selection are still missing.
 - Scanned PDFs do not have an OCR fallback.
 - Tables, formulas, images, and captions are parsed only at a basic level.
-- Production indexing defaults to `qwen3.7-text-embedding` via the DashScope native endpoint (verified live at 1024 dimensions). Changing the embedding model requires a full reindex, and changing `EMBEDDING_DIMENSIONS` requires a pgvector schema migration (`infra/migrations/002_embedding_1024.sql`).
+- Production indexing defaults to `qwen3.7-text-embedding` via the DashScope native endpoint (verified live at 1024 dimensions). Changing the embedding model requires a full reindex, and changing `EMBEDDING_DIMENSIONS` requires a pgvector schema migration (`infra/migrations/002_embedding_1024.sql`). The in-memory backend keeps vectors in process, so they are lost on restart, and it can only score queries with the provider that is currently configured.
 - `deepagents` is intentionally not included. `PaperChatAgent` remains the explicit workflow orchestrator for the current single-paper scope.
 - The Agent supports only `current_paper`; paper-library and cross-paper workflows are future scope.
-- PostgreSQL migrations are applied from `infra/migrations/` during API startup.
-- The current frontend remains on a Node 16-compatible Next.js/PDF.js combination with known legacy dependency risk; upgrade before production deployment.
+- PostgreSQL migrations are applied from `infra/migrations/` during API startup. The migration chain has not been verified against a live database in this repository yet.
+- `eslint` is pinned to the 9.x line because the `eslint-plugin-react` bundled with `eslint-config-next` 16 is not yet compatible with ESLint 10. `react-hooks/set-state-in-effect` is downgraded to a warning for four pre-existing state-sync patterns.
 
-The recommended next work is PDF.js text-layer support, stronger hybrid retrieval and claim-level citation verification, real async token streaming, run cancellation/retry/recovery, and eventually paper-library scope.
+The recommended next work is a reranker plus section-aware retrieval, claim entailment checking (a grounded chunk still does not prove it entails the claim), run cancellation/retry/recovery, and eventually paper-library scope.

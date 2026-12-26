@@ -426,6 +426,60 @@ button {
   display: block;
 }
 
+/*
+ * Text layer for pdfjs-dist 6. This is the subset of
+ * `pdfjs-dist/web/pdf_viewer.css` that the TextLayer needs; importing the whole
+ * viewer stylesheet would pull in thousands of lines of viewer/editor UI rules.
+ * The wrapper element must expose `--total-scale-factor` (set from the current
+ * viewport scale) because span font sizes are derived from it.
+ */
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  letter-spacing: normal;
+  word-spacing: normal;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  z-index: 1;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.textLayer .markedContent {
+  display: contents;
+}
+
+.textLayer ::selection {
+  background: rgba(40, 111, 108, 0.28);
+}
+
 .highlight {
   position: absolute;
   border: 2px solid var(--accent-2);
@@ -640,6 +694,23 @@ button {
   line-height: 1.52;
 }
 
+.stream-caret {
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  opacity: 0.45;
+  animation: stream-caret-blink 1s steps(2, start) infinite;
+}
+
+@keyframes stream-caret-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
 .status-badge {
   display: inline-flex;
   align-items: center;
@@ -650,6 +721,11 @@ button {
   font-size: 12px;
   color: var(--muted);
   background: white;
+}
+
+.status-badge.corrected {
+  color: var(--warn, #9a6b16);
+  border-color: rgba(154, 107, 22, 0.28);
 }
 
 .status-badge.ready {

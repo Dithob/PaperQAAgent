@@ -22,6 +22,8 @@ storage/pdfs/*
 storage/*.db
 
 tmp/
+.tmp/
+.pytest-tmp/
 .run/
 apps/web/.npm-cache/
 

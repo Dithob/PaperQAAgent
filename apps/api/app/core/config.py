@@ -39,7 +39,6 @@ class Settings(BaseSettings):
 
     request_timeout_seconds: float = 18.0
     max_search_results_per_source: int = 12
-    max_answer_context_chunks: int = 6
     embedding_provider: Literal[
         "openai",
         "qwen",

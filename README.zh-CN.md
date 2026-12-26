@@ -44,9 +44,8 @@ PaperQAAgent 是一个本地优先的论文研究工作台，用于搜索论文�
 ### 环境要求
 
 - Python 3.11 或更高版本
-- 当前 Next.js 13 组合可使用 Node.js 16 或更高版本
+- Node.js 20.9 或更高版本（Next.js 16 前端，默认使用 Turbopack）
 - 只有在需要 PostgreSQL 持久化时才需要 Docker Desktop
-- 生产部署建议使用 Node.js 20+，并升级到当前有安全修复的前端依赖版本
 
 ### 1. 创建本地配置
 
@@ -185,7 +184,9 @@ EMBEDDING_DIMENSIONS=1024
 在浏览器中配置的 API Key 保存在 `localStorage`，只随当前问答请求临时发送给后端。后端不会把 key 保存到数据库或 Agent run payload。本地开发还可以使用 `OPENAI_API_KEY` 和 `OPENAI_CHAT_MODEL` 作为服务端兜底配置。
 
 服务端默认 LLM 也可以用 `LLM_PROVIDER` / `LLM_MODEL` / `LLM_API_KEY` / `LLM_BASE_URL` 配置任意厂商（前端未传 `llm_config` 时生效），取值与设置面板一致；`LLM_PROVIDER=openai` 时 Key 回退到 `OPENAI_API_KEY`。
-没有可用 Provider 时，Agent 会使用本地证据摘要回答。当前 Provider 调用不是实时 token 流式请求：SSE 接口会发送 Agent 步骤和最终答案，`token` 事件仅为未来的 token 级流式输出保留。
+没有可用 Provider 时，Agent 会使用本地证据摘要回答。默认走流式：前端发送 `stream: true`，Agent 在 Provider 生成过程中发送 `token` 事件，最终由 `final` 返回经过校验的答案。
+
+检索要求索引与查询使用同一个 embedding provider。内存后端会用当前配置的 provider 生成查询向量；只有当 provider 无法构造时（例如缺少 `EMBEDDING_API_KEY`）才回退到本地确定性 hash 向量，并打印告警，因为此时远程索引的 chunk 只能通过关键词命中。因此更换 `EMBEDDING_PROVIDER`、`EMBEDDING_MODEL` 或 `EMBEDDING_DIMENSIONS` 都会让既有向量失效：内存后端需重启并重新上传，PostgreSQL 后端需对每篇论文执行 `qaagent-reindex`。
 
 ## Agent 与检索行为
 
@@ -197,7 +198,9 @@ Agent 管线位于 `apps/api/app/services/paper_agent.py`，包含规划、检�
 | `balanced` | 8 | 增加方法、结果、证据、结论和局限关键词 |
 | `deep` | 12 | 增加摘要、方法、实验、分析、局限和结论等关键词 |
 
-当前 `balanced` 和 `deep` 是轻量关键词扩展，不是 LLM query rewrite、子问题规划或 reranker。引用校验目前只到页码级：检查引用页是否来自本次 evidence packet，但还不能证明每个独立事实都被对应片段充分支持。
+`balanced` 和 `deep` 只扩展查询的词法部分：embedding 始终使用原始问题，只有关键词打分使用方法/结果/结论等扩展词。这仍是轻量词项扩展，不是 LLM query rewrite、子问题规划或 reranker。
+
+引用校验分两条路径。Provider 返回结构化 grounded-answer JSON 时走 claim 级校验：每条 claim 必须引用本次 evidence packet 中的 chunk id。Provider 返回散文答案时走页码级校验：只检查引用页是否来自本次 evidence packet。严格模式下校验失败会先请求模型修订一次；修订仍不通过，答案会被替换为可核验的证据摘要，并在响应里标记 `corrected`。`confidence` 表示证据覆盖度（回答中有多少内容被检索证据支撑），不再是模型自报的置信概率。
 
 ## API 入口
 
@@ -220,7 +223,7 @@ GET  /api/agent/sessions?paper_id={paper_id}
 GET  /api/agent/sessions/{session_id}/messages
 ```
 
-当前 Agent stream 会发送 `run_started`、`tool_started`、`tool_finished`、`final` 和 `error`。`token` 已加入公开事件模型，但当前非流式 Provider 不会发送该事件。
+当前 Agent stream 会发送 `run_started`、`tool_started`、`tool_finished`、`token`、`final` 和 `error`。`token` 事件是暂定输出，`final` 会用通过校验的答案覆盖它。拒绝流式的 Provider 会自动回退为一次非流式请求，客户端不需要区分。
 
 ### 设置和健康检查
 
@@ -265,12 +268,14 @@ python -m pytest
 ruff check app tests
 ```
 
+后端测试自行在 `apps/api/.pytest-tmp/`（已加入 `.gitignore`）下创建临时目录，而不使用 pytest 的 `tmp_path` fixture：在沙箱或 ACL 受限环境里，`tempfile` 创建的目录不可写。
+
 前端：
 
 ```powershell
 cd apps/web
 npm run lint
-npx tsc --noEmit
+npm run typecheck
 npm run build
 ```
 
@@ -283,12 +288,12 @@ npm run build
 
 ## 已知限制与后续重点
 
-- PDF 阅读器目前以 canvas 为主，没有完整的 PDF.js text layer，文本选择和复制体验不完整。
+- PDF 阅读器在 canvas 之上渲染 PDF.js text layer，已支持文本选择与复制；尚缺页内搜索与"适合选区"。
 - 扫描版 PDF 没有 OCR fallback。
 - 表格、公式、图片和图注的解析能力仍然基础。
-- PDF 索引默认使用 `qwen3.7-text-embedding`（阿里百炼）；更换模型需要全量重新索引，修改 `EMBEDDING_DIMENSIONS` 还需要迁移 pgvector schema。
+- PDF 索引默认使用 `qwen3.7-text-embedding`（阿里百炼）；更换模型需要全量重新索引，修改 `EMBEDDING_DIMENSIONS` 还需要迁移 pgvector schema。内存后端把向量保存在进程内，重启即丢失，且只能用当前配置的 provider 生成查询向量。
 - Agent 目前只支持 `current_paper`，论文库和跨论文流程属于后续范围。
-- PostgreSQL 目前没有版本化 migration 流程。
-- 前端仍使用兼容 Node 16 的 Next.js/PDF.js 组合，存在旧依赖风险，生产部署前需要升级。
+- PostgreSQL 的版本化 migration 在 API 启动时自动应用（`infra/migrations/` + `schema_migrations`），但尚未在本机真库验证过。
+- `eslint` 固定在 9.x：`eslint-config-next` 16 内置的 `eslint-plugin-react` 尚不兼容 ESLint 10。`react-hooks/set-state-in-effect` 对 4 处既有状态同步写法降级为 warning。
 
-建议的下一步是补充 PDF.js text layer、增强 hybrid retrieval 和 claim-level 引用校验、接入真正的 async token streaming、增加 run 取消/重试/恢复，最后再扩展论文库范围。
+建议的下一步是引入 reranker 与 section-aware retrieval、增加 claim 蕴含校验（chunk 命中仍不等于语义蕴含）、补充 run 取消/重试/恢复，最后再扩展论文库范围。
