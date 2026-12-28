@@ -42,3 +42,22 @@ Route (app)
 
 fresh migration, indexing, search and persistence passed
 legacy migration, indexing, search and persistence passed
+
+2026-12-28   main   65250e5   Windows   offline demo
+scripts/test.ps1 (summary)
+All checks passed!
+68 passed, 1 warning in 44.15s
+ESLint, Next typegen, tsc --noEmit, next build: exit 0
+
+node scripts/browser.cjs
+PASS zh-CN upload, PDF canvas, SSE, page 2, highlight, repeat navigation, both panels, settings, mobile
+PASS en upload, PDF canvas, SSE, page 2, highlight, repeat navigation, both panels, settings, mobile
+
+node scripts/browser-regression.cjs
+PASS mobile answer, explicit citation, hidden reader fit, manual zoom
+PASS 22 viewport/language combinations with multiple conversations
+PASS single history, rapid switch, failed switch, follow-up target, reset during load
+PASS user text, collapsed reader, page bounds and previous page
+PASS language persistence, model reset, secret masking, stale connection results
+PASS delayed search success and failure
+PASS no page errors or unexpected downloads

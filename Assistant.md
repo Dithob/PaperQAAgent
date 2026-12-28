@@ -10,13 +10,14 @@
 |元数据与上传|app/api/papers.py、services/paper_sources.py、import_service.py、pdf_service.py|过滤、去重、超时、无文字、部分导入|
 |检索与分块|services/retrieval.py、storage.py、postgres_storage.py、embedding.py|查询与索引同模型、分数阈值、离线有效词约束|
 |问答和验证|services/paper_agent.py、llm_providers.py、citation_verifier.py、evidence_builder.py|流式中断、结构化引用、修订和拒答|
-|界面|apps/web/app/page.tsx、components/AgentChat.tsx、PdfReader.tsx|换论文重建状态、同一引用重复跳转、本地文件不重复下载|
+|问答与阅读|apps/web/app/page.tsx、components/AgentChat.tsx、PdfReader.tsx|切换会话后检查发送目标、重复定位、隐藏阅读器适宽、本地文件不重复下载|
+|语言与配置|apps/web/lib/i18n.tsx、components/SearchPanel.tsx、SettingsPanel.tsx|中英文布局、检索乱序、测试结果与当前模型一致、重开设置时密钥隐藏|
 |迁移|infra/init.sql、infra/migrations、services/migrations.py|新库基线、旧库向量失效、按论文重建|
 
 ## 维护约定
 
 1. 保留用户 .env；测试使用合成材料。切换远程模型会把对应文本发送给服务商。
-2. 先运行 scripts/test.ps1，再用生产模式运行浏览器回归。OpenAPI 随路由变更重新导出。
+2. 先运行 scripts/test.ps1，再用生产模式运行 node scripts/browser-regression.cjs。需要更新截图时运行 node scripts/browser.cjs，覆盖中英文两套界面图。OpenAPI 随路由变更重新导出。
 3. 变更召回时同时看覆盖和误拒，复查 evaluation/results 中每个问题。新增独立留出集后再讨论泛化。
 4. 新增数据库迁移应使用新文件名。不要修改已经登记的历史 SQL。旧库升级前应备份并在副本演练。
 5. 前端下方的 Local fallback 指未选用浏览器模型。服务端若配置默认模型仍可生成回答，应以最终事件的 provider 和 model 为准。

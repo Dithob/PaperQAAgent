@@ -1,5 +1,7 @@
 # PaperQAAgent 1.0 交付导航
 
+**2026-12-28 工作台更新**　[发布说明](06-delivery/ReleaseNotes.md)　[交互问题复盘](04-iterations/演进与问题复盘.md)　[回归结果](05-testing/测试报告.md)　[复测步骤](06-delivery/部署与验收.md)
+
 **先体验**　[安装与使用](USAGE.zh-CN.md)　[六页合成样本](../examples/papers/field-study.pdf)　[演示问题](../examples/questions/README.md)
 
 **读报告**　[PDF](07-report/项目研发与交付报告.pdf)　[Word](07-report/项目研发与交付报告.docx)　[Markdown](07-report/项目研发与交付报告.md)
@@ -19,3 +21,4 @@
 1. [工作台](screenshots/01-workspace.png)打开后上传合成样本，确认[页数和状态](screenshots/02-reading.png)。
 2. 输入 What was the retrieval precision?。对照[证据跳转](screenshots/03-citation.png)，指出 87 percent 和 74 percent 对应不同条件。
 3. 改问 Who funded the orchard survey?。解释为什么有相关卡片仍不能断言资金来源。打开[设置](screenshots/04-settings.png)说明本地摘录与远程生成的区别。
+4. 缩窄窗口，在[问答页](screenshots/06-mobile-chat.png)点击引用，核对[手机阅读器](screenshots/07-mobile-reader.png)的页码和高亮。再用“新对话”和历史下拉框演示同一篇论文的会话切换。
