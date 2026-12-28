@@ -1,24 +1,27 @@
 "use client";
 
 import {
+  AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  FileSearch,
   FileText,
+  Loader2,
   MoveHorizontal,
   Scaling,
+  Target,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, PageViewport } from "pdfjs-dist";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import type { BoundingBox, PaperDetail } from "../lib/types";
 import { pdfFileUrl } from "../lib/api";
+import { useI18n } from "../lib/i18n";
+import type { BoundingBox, PaperDetail } from "../lib/types";
 
-const MIN_SCALE = 0.5;
+const MIN_SCALE = 0.1;
 const MAX_SCALE = 3;
-// Keep in sync with the `.pdf-stage` padding in globals.css.
-const STAGE_PADDING = 36;
 
 type PdfModule = typeof import("pdfjs-dist");
 
@@ -26,21 +29,34 @@ type Props = {
   pageNumber: number;
   setPageNumber: (page: number) => void;
   paper: PaperDetail | null;
-  activeCitation?: { pageNumber: number; bbox?: BoundingBox | null } | null;
+  activeCitation?: {
+    chunkId?: string;
+    pageNumber: number;
+    bbox?: BoundingBox | null;
+  } | null;
 };
 
-export function PdfReader({ paper, activeCitation, pageNumber, setPageNumber }: Props) {
+export function PdfReader({ paper, activeCitation, pageNumber: requestedPage, setPageNumber }: Props) {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const highlightRef = useRef<HTMLDivElement | null>(null);
   const pdfjsRef = useRef<PdfModule | null>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
+
   const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
   const [pageCount, setPageCount] = useState(0);
-  const [scale, setScale] = useState(1.15);
+  const pageNumber = Math.max(1, Math.min(requestedPage, pageCount || 1));
+  const [fitMode, setFitMode] = useState<"width" | "page" | "manual">("width");
+  const [scale, setScale] = useState(1.05);
   const [viewport, setViewport] = useState<PageViewport | null>(null);
   const [baseSize, setBaseSize] = useState({ width: 0, height: 0 });
+  const [loadingDoc, setLoadingDoc] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [editingPage, setEditingPage] = useState(false);
+  const [jumpInput, setJumpInput] = useState("");
+
   const localFile = paper?.localFile;
   const fileUrl = useMemo(() => pdfFileUrl(paper), [paper]);
 
@@ -48,22 +64,18 @@ export function PdfReader({ paper, activeCitation, pageNumber, setPageNumber }: 
     if (!fileUrl && !localFile) return;
     let cancelled = false;
     let loading: ReturnType<PdfModule["getDocument"]> | undefined;
-    // pdfjs-dist is browser-only, so it stays a lazy import: a static import
-    // would also load it during the server render, which makes the package
-    // print "Please use the legacy build in Node.js environments" and pulls the
-    // ~1 MB viewer into the initial bundle.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoadingDoc(true);
+
     import("pdfjs-dist")
       .then(async (pdfjs) => {
         pdfjsRef.current = pdfjs;
-        // v6 only ships the ESM worker (`pdf.worker.min.mjs`); the legacy
-        // `pdf.worker.min.js` was removed. Turbopack resolves this `new URL(...)`
-        // at build time, so a wrong path fails the build instead of the page.
         pdfjs.GlobalWorkerOptions.workerSrc = new URL(
           "pdfjs-dist/build/pdf.worker.min.mjs",
           import.meta.url
         ).toString();
         if (cancelled) return;
-        // The selected file is already available locally. Avoid a second download.
+        // Read the selected local File directly to avoid a redundant HTTP download.
         const source = localFile ? { data: await localFile.arrayBuffer() } : { url: fileUrl! };
         if (cancelled) return;
         loading = pdfjs.getDocument(source);
@@ -72,12 +84,14 @@ export function PdfReader({ paper, activeCitation, pageNumber, setPageNumber }: 
           setPdfDocument(doc);
           setPageCount(doc.numPages);
           setLoadError(null);
+          setLoadingDoc(false);
         }
       })
       .catch((error: unknown) => {
         if (cancelled) return;
         setPdfDocument(null);
         setPageCount(0);
+        setLoadingDoc(false);
         setLoadError(error instanceof Error ? error.message : "Could not load the PDF.");
       });
     return () => {
@@ -93,25 +107,32 @@ export function PdfReader({ paper, activeCitation, pageNumber, setPageNumber }: 
     const draw = async () => {
       const page: PDFPageProxy = await pdfDocument.getPage(pageNumber);
       if (cancelled) return;
+      const base = page.getViewport({ scale: 1 });
+      setBaseSize({ width: base.width, height: base.height });
+
       const canvas = canvasRef.current;
       const container = textLayerRef.current;
       const context = canvas?.getContext("2d");
       if (!canvas || !container || !context) return;
 
       const nextViewport = page.getViewport({ scale });
-      const base = page.getViewport({ scale: 1 });
       const ratio = window.devicePixelRatio || 1;
-      canvas.width = Math.floor(nextViewport.width * ratio);
-      canvas.height = Math.floor(nextViewport.height * ratio);
-      canvas.style.width = `${nextViewport.width}px`;
-      canvas.style.height = `${nextViewport.height}px`;
-      setViewport(nextViewport);
-      setBaseSize({ width: base.width, height: base.height });
+      const pixelWidth = Math.floor(nextViewport.width * ratio);
+      const pixelHeight = Math.floor(nextViewport.height * ratio);
+
+      // Render into an offscreen buffer first so the visible canvas never
+      // flashes white while turning pages or zooming, and its width updates
+      // atomically with the painted pixels.
+      const offscreen = document.createElement("canvas");
+      offscreen.width = pixelWidth;
+      offscreen.height = pixelHeight;
+      const offscreenContext = offscreen.getContext("2d");
+      if (!offscreenContext) return;
 
       renderTaskRef.current?.cancel();
       const task = page.render({
-        canvas,
-        canvasContext: context,
+        canvas: offscreen,
+        canvasContext: offscreenContext,
         viewport: nextViewport,
         transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
       });
@@ -119,12 +140,17 @@ export function PdfReader({ paper, activeCitation, pageNumber, setPageNumber }: 
       try {
         await task.promise;
       } catch {
-        // Superseded by a newer render (page/scale change) or cancelled.
         return;
       }
       if (cancelled) return;
 
-      // Selectable text layer on top of the canvas.
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+      canvas.style.width = `${nextViewport.width}px`;
+      canvas.style.height = `${nextViewport.height}px`;
+      context.drawImage(offscreen, 0, 0);
+      setViewport(nextViewport);
+
       container.replaceChildren();
       const textContent = await page.getTextContent();
       if (cancelled) return;
@@ -148,24 +174,25 @@ export function PdfReader({ paper, activeCitation, pageNumber, setPageNumber }: 
     };
   }, [pdfDocument, pageNumber, scale]);
 
-  const fitWidth = useCallback(() => {
+  useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || !baseSize.width) return;
-    setScale(clampScale((stage.clientWidth - STAGE_PADDING) / baseSize.width));
-  }, [baseSize.width]);
+    if (!stage || !baseSize.width || !baseSize.height || fitMode === "manual") return;
+    // The content box excludes padding and scrollbars. Hidden tabs report zero.
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (!width || !height) return;
+      const fitWidth = width / baseSize.width;
+      const fitted = fitMode === "page" ? Math.min(fitWidth, height / baseSize.height) : fitWidth;
+      setScale(clampScale(Math.floor(fitted * 100) / 100));
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [baseSize.height, baseSize.width, fitMode]);
 
-  const fitPage = useCallback(() => {
-    const stage = stageRef.current;
-    if (!stage || !baseSize.width || !baseSize.height) return;
-    setScale(
-      clampScale(
-        Math.min(
-          (stage.clientWidth - STAGE_PADDING) / baseSize.width,
-          (stage.clientHeight - STAGE_PADDING) / baseSize.height
-        )
-      )
-    );
-  }, [baseSize.height, baseSize.width]);
+  function zoomBy(delta: number) {
+    setFitMode("manual");
+    setScale((current) => clampScale(current + delta));
+  }
 
   const highlight = useMemo(() => {
     if (!activeCitation?.bbox || activeCitation.pageNumber !== pageNumber || !viewport) {
@@ -174,13 +201,42 @@ export function PdfReader({ paper, activeCitation, pageNumber, setPageNumber }: 
     return toHighlight(activeCitation.bbox, viewport);
   }, [activeCitation, pageNumber, viewport]);
 
+  // Smoothly scroll the highlighted evidence region into view when selected.
+  useEffect(() => {
+    if (!highlight || !stageRef.current) return;
+    const stage = stageRef.current;
+    const desiredTop = Math.max(
+      0,
+      highlight.top - Math.max(36, (stage.clientHeight - highlight.height) / 2)
+    );
+    stage.scrollTo({ top: desiredTop, behavior: "smooth" });
+  }, [highlight]);
+
+  function openPageJump() {
+    if (!pageCount) return;
+    setJumpInput(String(pageNumber));
+    setEditingPage(true);
+  }
+
+  function submitPageJump(event: FormEvent) {
+    event.preventDefault();
+    const parsed = Number.parseInt(jumpInput, 10);
+    if (Number.isFinite(parsed) && pageCount > 0) {
+      setPageNumber(Math.min(pageCount, Math.max(1, parsed)));
+    }
+    setEditingPage(false);
+  }
+
   if (!paper) {
     return (
       <main className="pane">
         <div className="empty-state">
-          <div>
-            <h1>PaperQAAgent</h1>
-            <p>Search or upload a paper to start reading with cited answers.</p>
+          <div className="empty-state-card">
+            <div className="empty-state-icon">
+              <FileSearch size={22} />
+            </div>
+            <h2>{t.readerEmptyHeading}</h2>
+            <p>{t.readerEmptyDesc}</p>
           </div>
         </div>
       </main>
@@ -191,9 +247,12 @@ export function PdfReader({ paper, activeCitation, pageNumber, setPageNumber }: 
     return (
       <main className="pane">
         <div className="empty-state">
-          <div>
-            <h1>{paper.title}</h1>
-            <p>This paper has metadata but no PDF asset yet.</p>
+          <div className="empty-state-card">
+            <div className="empty-state-icon">
+              <FileText size={22} />
+            </div>
+            <h2>{t.readerNoPdfHeading}</h2>
+            <p>{t.readerNoPdfDesc}</p>
           </div>
         </div>
       </main>
@@ -210,43 +269,149 @@ export function PdfReader({ paper, activeCitation, pageNumber, setPageNumber }: 
     <main className="pane">
       <div className="viewer-shell">
         <div className="viewer-toolbar">
-          <div className="viewer-title">{paper.title}</div>
-          <div className="status-row">
-            <button className="icon-button secondary-button" title="Previous page" onClick={() => setPageNumber(Math.max(1, pageNumber - 1))}>
-              <ChevronLeft size={17} />
-            </button>
-            <span className="status-badge"><FileText size={14} /> {pageNumber} / {pageCount || "-"}</span>
-            <button className="icon-button secondary-button" title="Next page" onClick={() => setPageNumber(Math.min(pageCount || 1, pageNumber + 1))}>
-              <ChevronRight size={17} />
-            </button>
-            <button className="icon-button secondary-button" title="Zoom out" onClick={() => setScale(clampScale(scale - 0.1))}>
-              <ZoomOut size={17} />
-            </button>
-            <button className="icon-button secondary-button" title="Zoom in" onClick={() => setScale(clampScale(scale + 0.1))}>
-              <ZoomIn size={17} />
-            </button>
-            <button className="icon-button secondary-button" title="Fit width" onClick={fitWidth}>
-              <MoveHorizontal size={17} />
-            </button>
-            <button className="icon-button secondary-button" title="Fit page" onClick={fitPage}>
-              <Scaling size={17} />
-            </button>
+          <div className="viewer-title-group">
+            <div className="viewer-title" title={paper.title}>
+              {paper.title}
+            </div>
+            {highlight ? (
+              <span className="inline-citation-btn" style={{ cursor: "default" }}>
+                <Target size={10} />
+                {t.activeHighlightBadge(pageNumber)}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="viewer-controls">
+            <div className="toolbar-group">
+              <button
+                type="button"
+                className="icon-button"
+                title="Previous page"
+                aria-label="Previous page"
+                disabled={pageNumber <= 1}
+                onClick={() => setPageNumber(Math.max(1, pageNumber - 1))}
+              >
+                <ChevronLeft size={16} />
+              </button>
+
+              {editingPage ? (
+                <form className="page-jump-form" onSubmit={submitPageJump}>
+                  <input
+                    className="page-jump-input"
+                    autoFocus
+                    inputMode="numeric"
+                    value={jumpInput}
+                    onChange={(event) => setJumpInput(event.target.value)}
+                    onBlur={() => setEditingPage(false)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setEditingPage(false);
+                    }}
+                  />
+                  <span className="small-muted">/ {pageCount || "-"}</span>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  className="page-jump-btn"
+                  title={t.pageJumpPrompt}
+                  onClick={openPageJump}
+                >
+                  <FileText size={13} />
+                  <span>
+                    {pageNumber} / {pageCount || "-"}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                className="icon-button"
+                title="Next page"
+                aria-label="Next page"
+                disabled={pageCount > 0 && pageNumber >= pageCount}
+                onClick={() => setPageNumber(Math.min(pageCount || 1, pageNumber + 1))}
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+
+            <div className="toolbar-group">
+              <button
+                type="button"
+                className="icon-button"
+                title="Zoom out"
+                aria-label="Zoom out"
+                onClick={() => zoomBy(-0.1)}
+              >
+                <ZoomOut size={15} />
+              </button>
+              <span className="zoom-readout">{Math.round(scale * 100)}%</span>
+              <button
+                type="button"
+                className="icon-button"
+                title="Zoom in"
+                aria-label="Zoom in"
+                onClick={() => zoomBy(0.1)}
+              >
+                <ZoomIn size={15} />
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                title="Fit width"
+                aria-label="Fit width"
+                onClick={() => setFitMode("width")}
+              >
+                <MoveHorizontal size={15} />
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                title="Fit page"
+                aria-label="Fit page"
+                onClick={() => setFitMode("page")}
+              >
+                <Scaling size={15} />
+              </button>
+            </div>
           </div>
         </div>
+
         <div className="pdf-stage" ref={stageRef}>
           {loadError ? (
-            <div className="empty-state">
-              <div>
-                <h1>Could not open this PDF</h1>
+            <div className="empty-state" style={{ background: "transparent" }}>
+              <div className="empty-state-card">
+                <div className="empty-state-icon" style={{ color: "var(--danger)" }}>
+                  <AlertTriangle size={22} />
+                </div>
+                <h2>{t.readerErrorHeading}</h2>
                 <p>{loadError}</p>
               </div>
             </div>
           ) : (
-            <div className="pdf-page-wrap" style={pageStyle}>
-              <canvas ref={canvasRef} />
-              <div className="textLayer" ref={textLayerRef} />
-              {highlight ? <div className="highlight" style={highlight} /> : null}
-            </div>
+            <>
+              {loadingDoc ? (
+                <div
+                  className="status-badge"
+                  style={{ marginBottom: 12, display: "inline-flex" }}
+                >
+                  <Loader2 size={13} className="spin" />
+                  {t.readerLoading}
+                </div>
+              ) : null}
+              <div className="pdf-page-wrap" style={pageStyle}>
+                <canvas ref={canvasRef} />
+                <div className="textLayer" ref={textLayerRef} />
+                {highlight ? (
+                  <div
+                    ref={highlightRef}
+                    key={`${activeCitation?.chunkId || "hl"}-${pageNumber}`}
+                    className="highlight"
+                    style={highlight}
+                  />
+                ) : null}
+              </div>
+            </>
           )}
         </div>
       </div>
@@ -259,22 +424,22 @@ function clampScale(value: number) {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round(value * 100) / 100));
 }
 
-/**
- * Map a PyMuPDF bounding box onto the current viewport.
- *
- * PyMuPDF reports coordinates from the top-left corner, while PDF user space
- * (which `convertToViewportPoint` expects) starts at the bottom-left, so the
- * vertical axis is flipped around the page height. Going through the viewport
- * instead of multiplying by the scale keeps the highlight correct on rotated
- * pages and across non-zero view offsets.
- */
 function toHighlight(bbox: BoundingBox, viewport: PageViewport) {
   const [x0, y0] = viewport.convertToViewportPoint(bbox.x0, bbox.page_height - bbox.y1);
   const [x1, y1] = viewport.convertToViewportPoint(bbox.x1, bbox.page_height - bbox.y0);
-  return {
-    left: Math.min(x0, x1),
-    top: Math.min(y0, y1),
-    width: Math.max(8, Math.abs(x1 - x0)),
-    height: Math.max(8, Math.abs(y1 - y0)),
-  };
+  const padX = 7;
+  const padY = 5;
+  const rawLeft = Math.min(x0, x1) - padX;
+  const rawTop = Math.min(y0, y1) - padY;
+  const left = Math.max(2, rawLeft);
+  const top = Math.max(2, rawTop);
+  const width = Math.min(
+    Math.max(12, Math.abs(x1 - x0) + padX * 2),
+    Math.max(12, viewport.width - left - 2)
+  );
+  const height = Math.min(
+    Math.max(12, Math.abs(y1 - y0) + padY * 2),
+    Math.max(12, viewport.height - top - 2)
+  );
+  return { left, top, width, height };
 }

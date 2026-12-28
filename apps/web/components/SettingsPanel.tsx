@@ -1,24 +1,43 @@
 "use client";
 
-import { CheckCircle2, KeyRound, Loader2, Settings, XCircle } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  RotateCcw,
+  Settings,
+  ShieldCheck,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getLlmProviderTemplates, testLlmConfig } from "../lib/api";
+import { useI18n } from "../lib/i18n";
 import type { LLMConfig, LLMProviderId, LLMProviderTemplate } from "../lib/types";
 
 const STORAGE_KEY = "qaagent.llmConfig.v1";
 const PERSIST_KEYS = process.env.NEXT_PUBLIC_PERSIST_LLM_KEYS === "true";
+const CUSTOM_MODEL_SENTINEL = "__custom_model__";
 
 type Props = {
   open: boolean;
+  activeConfig: LLMConfig | null;
   onClose: () => void;
   onConfigChange: (config: LLMConfig | null) => void;
   onNotice: (message: string) => void;
 };
 
-export function SettingsPanel({ open, onClose, onConfigChange, onNotice }: Props) {
+export function SettingsPanel({ open, activeConfig, onClose, onConfigChange, onNotice }: Props) {
+  const { t } = useI18n();
   const [templates, setTemplates] = useState<LLMProviderTemplate[]>([]);
   const [config, setConfig] = useState<LLMConfig | null>(null);
+  const [customModelMode, setCustomModelMode] = useState(false);
+  const [showApiKey, setShowApiKey] = useState(false);
   const [testing, setTesting] = useState(false);
+  const testRequest = useRef(0);
+  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   useEffect(() => {
     const saved = loadSavedConfig();
@@ -31,89 +50,204 @@ export function SettingsPanel({ open, onClose, onConfigChange, onNotice }: Props
           onConfigChange(null);
         } else if (saved) {
           setConfig(saved);
+          const matchedTemplate = items.find((item) => item.id === saved.provider);
+          if (
+            matchedTemplate &&
+            saved.model &&
+            !matchedTemplate.models.some((m) => m.id === saved.model)
+          ) {
+            setCustomModelMode(true);
+          }
           onConfigChange(isUsable(saved, items) ? saved : null);
         }
       })
-      .catch((error) => onNotice(error instanceof Error ? error.message : "Failed to load LLM providers."));
+      .catch((error) =>
+        onNotice(error instanceof Error ? error.message : "Failed to load LLM providers.")
+      );
   }, [onConfigChange, onNotice]);
+
+  const invalidateTest = useCallback(() => {
+    testRequest.current++;
+    setTesting(false);
+    setTestResult(null);
+  }, []);
+
+  const closePanel = useCallback(() => {
+    setShowApiKey(false);
+    invalidateTest();
+    onClose();
+  }, [invalidateTest, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") closePanel();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, closePanel]);
 
   const template = useMemo(
     () => templates.find((item) => item.id === config?.provider) || templates[0],
     [templates, config?.provider]
   );
-  const usable = config ? isUsable(config, templates) : false;
+  const usable = activeConfig !== null;
+
+  const isPresetModel = Boolean(
+    template && config && template.models.some((item) => item.id === config.model)
+  );
+  const showCustomInput = customModelMode || !isPresetModel;
 
   function updateConfig(next: LLMConfig) {
     setConfig(next);
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(PERSIST_KEYS ? next : { ...next, api_key: "" })
-    );
+    invalidateTest();
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(PERSIST_KEYS ? next : { ...next, api_key: "" })
+      );
+    } catch {
+      // Ignore localStorage quota/access errors.
+    }
     onConfigChange(isUsable(next, templates) ? next : null);
   }
 
   function handleProviderChange(provider: LLMProviderId) {
     const nextTemplate = templates.find((item) => item.id === provider);
     if (!nextTemplate) return;
+    setShowApiKey(false);
+    setCustomModelMode(false);
     updateConfig(configFromTemplate(nextTemplate));
   }
 
-  async function handleTest() {
+  function handlePresetSelect(value: string) {
     if (!config) return;
-    setTesting(true);
+    if (value === CUSTOM_MODEL_SENTINEL) {
+      setCustomModelMode(true);
+      return;
+    }
+    setCustomModelMode(false);
+    updateConfig({ ...config, model: value });
+  }
+
+  function handleResetFallback() {
+    if (!templates[0]) return;
+    setShowApiKey(false);
+    setCustomModelMode(false);
+    invalidateTest();
+    const reset = configFromTemplate(templates[0]);
+    setConfig(reset);
     try {
-      const result = await testLlmConfig(config);
-      onNotice(result.ok ? `LLM connected: ${result.message}` : `LLM test failed: ${result.message}`);
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
+    onConfigChange(null);
+    onNotice(t.resetConfigNotice);
+  }
+
+  async function handleTest() {
+    if (!activeConfig) return;
+    const request = ++testRequest.current;
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const result = await testLlmConfig(activeConfig);
+      if (request !== testRequest.current) return;
+      const formatted = result.ok
+        ? `${t.testSuccessPrefix}${result.message}`
+        : `${t.testFailPrefix}${result.message}`;
+      setTestResult({ ok: result.ok, message: formatted });
+      onNotice(formatted);
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : "LLM test failed.");
+      if (request !== testRequest.current) return;
+      const detail = error instanceof Error ? error.message : "LLM test failed.";
+      const formatted = `${t.testFailPrefix}${detail}`;
+      setTestResult({ ok: false, message: formatted });
+      onNotice(formatted);
     } finally {
-      setTesting(false);
+      if (request === testRequest.current) setTesting(false);
     }
   }
 
   if (!open) return null;
 
   return (
-    <div className="settings-overlay">
-      <section className="settings-panel">
+    <div
+      className="settings-overlay"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) closePanel();
+      }}
+    >
+      <section className="settings-panel" role="dialog" aria-modal="true" aria-label={t.settingsTitle}>
         <div className="settings-header">
-          <div className="brand">
-            <div className="brand-mark"><Settings size={17} /></div>
-            LLM Settings
+          <div>
+            <div className="brand">
+              <div className="brand-mark">
+                <Settings size={16} />
+              </div>
+              <span>{t.settingsTitle}</span>
+            </div>
+            <div className="settings-subtitle">{t.settingsSubtitle}</div>
           </div>
-          <button className="icon-button secondary-button" title="Close settings" onClick={onClose}>
-            <XCircle size={18} />
+          <button
+            type="button"
+            className="icon-button secondary-button"
+            title="Close settings"
+            aria-label="Close settings"
+            onClick={closePanel}
+          >
+            <X size={17} />
           </button>
         </div>
 
         {config && template ? (
           <div className="settings-body">
             <label className="field-label">
-              Provider
-              <select className="select" value={config.provider} onChange={(event) => handleProviderChange(event.target.value as LLMProviderId)}>
+              {t.providerLabel}
+              <select
+                className="select"
+                value={config.provider}
+                onChange={(event) => handleProviderChange(event.target.value as LLMProviderId)}
+              >
                 {templates.map((item) => (
-                  <option value={item.id} key={item.id}>{item.label}</option>
+                  <option value={item.id} key={item.id}>
+                    {item.label}
+                  </option>
                 ))}
               </select>
             </label>
 
             <label className="field-label">
-              Model
-              <select className="select" value={config.model} onChange={(event) => updateConfig({ ...config, model: event.target.value })}>
+              {t.presetModelLabel}
+              <select
+                className="select"
+                value={showCustomInput ? CUSTOM_MODEL_SENTINEL : config.model}
+                onChange={(event) => handlePresetSelect(event.target.value)}
+              >
                 {template.models.map((model) => (
-                  <option value={model.id} key={model.id}>{model.label}</option>
+                  <option value={model.id} key={model.id}>
+                    {model.label}
+                  </option>
                 ))}
-                {!template.models.some((model) => model.id === config.model) ? <option value={config.model}>{config.model}</option> : null}
+                <option value={CUSTOM_MODEL_SENTINEL}>{t.customModelOption}</option>
               </select>
             </label>
 
-            <label className="field-label">
-              Custom model
-              <input className="field" value={config.model} onChange={(event) => updateConfig({ ...config, model: event.target.value })} />
-            </label>
+            {showCustomInput ? (
+              <label className="field-label">
+                {t.customModelInputLabel}
+                <input
+                  className="field"
+                  value={config.model}
+                  placeholder={template.default_model}
+                  onChange={(event) => updateConfig({ ...config, model: event.target.value })}
+                />
+              </label>
+            ) : null}
 
             <label className="field-label">
-              Base URL
+              {t.baseUrlLabel}
               <input
                 className="field"
                 value={config.base_url || ""}
@@ -124,25 +258,49 @@ export function SettingsPanel({ open, onClose, onConfigChange, onNotice }: Props
 
             {config.provider === "azure_openai" ? (
               <label className="field-label">
-                API version
-                <input className="field" value={config.api_version || ""} onChange={(event) => updateConfig({ ...config, api_version: event.target.value })} />
+                {t.apiVersionLabel}
+                <input
+                  className="field"
+                  value={config.api_version || ""}
+                  onChange={(event) => updateConfig({ ...config, api_version: event.target.value })}
+                />
               </label>
             ) : null}
 
             <label className="field-label">
               {template.api_key_label}
-              <input
-                className="field"
-                type="password"
-                value={config.api_key || ""}
-                onChange={(event) => updateConfig({ ...config, api_key: event.target.value })}
-                placeholder={template.api_key_required ? "Required" : "Optional"}
-              />
+              <div className="input-with-action">
+                <input
+                  className="field"
+                  type={showApiKey ? "text" : "password"}
+                  value={config.api_key || ""}
+                  onChange={(event) => updateConfig({ ...config, api_key: event.target.value })}
+                  placeholder={
+                    template.api_key_required
+                      ? t.apiKeyRequiredPlaceholder
+                      : t.apiKeyOptionalPlaceholder
+                  }
+                />
+                <button
+                  type="button"
+                  className="input-action-btn"
+                  title={showApiKey ? t.hideApiKey : t.showApiKey}
+                  aria-label={showApiKey ? t.hideApiKey : t.showApiKey}
+                  onClick={() => setShowApiKey((prev) => !prev)}
+                >
+                  {showApiKey ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
             </label>
+
+            <div className="privacy-banner">
+              <ShieldCheck size={16} style={{ flex: "0 0 auto", color: "var(--accent)", marginTop: 1 }} />
+              <span>{PERSIST_KEYS ? t.privacyNotePersisted : t.privacyNote}</span>
+            </div>
 
             <div className="control-grid">
               <label className="field-label">
-                Temperature
+                {t.temperatureLabel}
                 <input
                   className="field"
                   type="number"
@@ -150,11 +308,16 @@ export function SettingsPanel({ open, onClose, onConfigChange, onNotice }: Props
                   max="2"
                   step="0.1"
                   value={config.options.temperature}
-                  onChange={(event) => updateConfig({ ...config, options: { ...config.options, temperature: Number(event.target.value) } })}
+                  onChange={(event) =>
+                    updateConfig({
+                      ...config,
+                      options: { ...config.options, temperature: Number(event.target.value) },
+                    })
+                  }
                 />
               </label>
               <label className="field-label">
-                Max tokens
+                {t.maxTokensLabel}
                 <input
                   className="field"
                   type="number"
@@ -162,24 +325,66 @@ export function SettingsPanel({ open, onClose, onConfigChange, onNotice }: Props
                   max="8000"
                   step="128"
                   value={config.options.max_tokens}
-                  onChange={(event) => updateConfig({ ...config, options: { ...config.options, max_tokens: Number(event.target.value) } })}
+                  onChange={(event) =>
+                    updateConfig({
+                      ...config,
+                      options: { ...config.options, max_tokens: Number(event.target.value) },
+                    })
+                  }
                 />
               </label>
             </div>
 
             <div className={`settings-state ${usable ? "ok" : "idle"}`}>
               {usable ? <CheckCircle2 size={16} /> : <KeyRound size={16} />}
-              {usable ? `${template.label} / ${config.model}` : "Local fallback is active"}
+              <span>
+                {usable ? `${t.stateActivePrefix}${template.label} / ${config.model}` : t.stateFallback}
+              </span>
             </div>
 
-            <button className="primary-button" onClick={handleTest} disabled={!usable || testing}>
-              {testing ? <Loader2 size={16} /> : <CheckCircle2 size={16} />}
-              Test
-            </button>
+            {testResult ? (
+              <div className={`test-result-banner ${testResult.ok ? "ok" : "fail"}`}>
+                {testResult.ok ? (
+                  <CheckCircle2 size={16} style={{ flex: "0 0 auto", marginTop: 1 }} />
+                ) : (
+                  <AlertCircle size={16} style={{ flex: "0 0 auto", marginTop: 1 }} />
+                )}
+                <span>{testResult.message}</span>
+              </div>
+            ) : null}
+
+            <div className="settings-actions">
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => void handleTest()}
+                disabled={!usable || testing}
+              >
+                {testing ? (
+                  <Loader2 size={15} className="spin" />
+                ) : (
+                  <CheckCircle2 size={15} />
+                )}
+                {testing ? t.testingButton : t.testButton}
+              </button>
+
+              {usable ? (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={handleResetFallback}
+                >
+                  <RotateCcw size={14} />
+                  {t.resetConfigButton}
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : (
           <div className="settings-body">
-            <div className="settings-state idle"><Loader2 size={16} /> Loading providers</div>
+            <div className="settings-state idle">
+              <Loader2 size={16} className="spin" /> Loading providers...
+            </div>
           </div>
         )}
       </section>
@@ -196,8 +401,8 @@ function configFromTemplate(template: LLMProviderTemplate, apiKey = ""): LLMConf
     api_version: template.id === "azure_openai" ? "2024-02-15-preview" : "",
     options: {
       temperature: 0.1,
-      max_tokens: 900
-    }
+      max_tokens: 900,
+    },
   };
 }
 
@@ -206,7 +411,9 @@ function isUsable(config: LLMConfig, templates: LLMProviderTemplate[]) {
   if (!template) return false;
   if (!config.model) return false;
   if (template.api_key_required && !config.api_key) return false;
-  if ((template.supports_custom_base_url || config.provider === "azure_openai") && !config.base_url) return false;
+  if ((template.supports_custom_base_url || config.provider === "azure_openai") && !config.base_url) {
+    return false;
+  }
   return true;
 }
 

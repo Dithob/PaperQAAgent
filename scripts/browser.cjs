@@ -3,10 +3,9 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const root = path.join(__dirname, "..");
-(async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--disable-extensions"] });
+async function walkthrough(browser, locale) {
+  const page = await browser.newPage({ acceptDownloads: false, viewport: { width: 1600, height: 980 } });
   try {
-    const page = await browser.newPage({ viewport: { width: 1600, height: 980 } });
     page.setDefaultTimeout(15000);
     const errors = [];
     await page.route("**/files/pdfs/**", route => {
@@ -14,13 +13,28 @@ const root = path.join(__dirname, "..");
       return route.abort();
     });
     page.on("pageerror", err => errors.push(err.message));
-    const capture = name => page.screenshot({ path: path.join(root, "docs/screenshots", name + ".png") });
+    const capture = async name => {
+      await page.mouse.move(0, 0);
+      await page.screenshot({
+        animations: "disabled",
+        path: path.join(root, "docs/screenshots", name + (locale === "en" ? "-en" : "") + ".png")
+      });
+    };
+    const fit = () => page.waitForFunction(() => {
+      const stage = document.querySelector(".pdf-stage");
+      const canvas = stage?.querySelector("canvas");
+      if (!canvas?.width || !stage.clientWidth) return false;
+      const gap = stage.clientWidth - canvas.clientWidth;
+      return gap >= 35 && gap < 45 && stage.scrollWidth <= stage.clientWidth;
+    });
     const click = title => page.getByTitle(title, {exact:true}).click();
     await page.goto("http://127.0.0.1:3000", {waitUntil:"networkidle"});
+    if (locale === "en") await page.locator(".lang-switch").click();
+    await page.locator(`html[lang="${locale}"]`).waitFor();
     await capture("01-workspace");
     await page.locator('.agent-composer input[type=file]').setInputFiles(path.join(root, "examples/papers/field-study.pdf"));
-    await page.waitForSelector("canvas");
-    await page.waitForFunction(() => document.querySelector("canvas")?.width > 350);
+    await page.locator(".starter-chip").first().waitFor();
+    await fit();
     await capture("02-reading");
     await page.locator(".composer-input").fill("What was the retrieval precision?");
     await page.locator(".send-button").click();
@@ -35,7 +49,22 @@ const root = path.join(__dirname, "..");
     await evidence.click();
     await page.waitForSelector(".reader-open .highlight");
     await page.waitForFunction(() => document.querySelector(".reader-pane-wrap").textContent.includes("87 percent"));
+    await page.locator(".session-select").waitFor();
+    await fit();
     await capture("03-citation");
+    await click("LLM settings");
+    await page.locator(".settings-body select").first().waitFor();
+    await capture("04-settings");
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator(".mobile-pane-tab").nth(1).click();
+    await page.locator(".agent-messages").evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await capture("06-mobile-chat");
+    await evidence.click();
+    await fit();
+    await page.locator(".highlight").waitFor();
+    await capture("07-mobile-reader");
+    await page.setViewportSize({ width: 1600, height: 980 });
     for (const pane of ["paper library", "PDF reader"]) {
       await click("Hide " + pane);
       await click("Show " + pane);
@@ -47,10 +76,14 @@ const root = path.join(__dirname, "..");
       await page.mouse.up();
       assert(Math.abs((await bar.boundingBox()).x - b.x)>10, pane);
     }
-    await click("LLM settings");
-    await page.waitForSelector(".settings-body");
-    await capture("04-settings");
     assert.deepEqual(errors, []);
-    console.log("PASS upload, PDF canvas, SSE, page 2, highlight, repeat navigation, both panels, settings");
+    console.log("PASS", locale, "upload, PDF canvas, SSE, page 2, highlight, repeat navigation, both panels, settings, mobile");
+  } finally { await page.context().close(); }
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--disable-extensions"] });
+  try {
+    for (const locale of ["zh-CN", "en"]) await walkthrough(browser, locale);
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode=1; });
