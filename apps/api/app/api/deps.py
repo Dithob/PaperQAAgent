@@ -4,6 +4,7 @@ from fastapi import Depends
 
 from app.core.config import Settings, get_settings
 from app.services.database import get_repository
+from app.services.document_service import DocumentService
 from app.services.import_service import PaperImportService
 from app.services.paper_agent import PaperChatAgent
 from app.services.paper_sources import PaperSearchService
@@ -29,6 +30,13 @@ def pdf_service_dep(
     repository: PaperRepository = Depends(repository_dep),
 ) -> PdfService:
     return PdfService(settings, repository)
+
+
+def document_service_dep(
+    settings: Settings = Depends(settings_dep),
+    repository: PaperRepository = Depends(repository_dep),
+) -> DocumentService:
+    return DocumentService(settings, repository)
 
 
 def import_service_dep(

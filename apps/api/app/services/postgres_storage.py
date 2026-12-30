@@ -12,20 +12,28 @@ from app.models.schemas import (
     AgentRunStep,
     AgentSession,
     BoundingBox,
+    ChunkLocator,
+    DocumentFormat,
     Paper,
     PaperDetail,
     PaperSearchResult,
     PdfAsset,
     PdfPage,
+    ProjectDocument,
+    ResearchProject,
     SourceIds,
     TextChunk,
 )
+from app.services.checkpoints import PostgresCheckpoints
+from app.services.memory_store import PostgresMemories
 from app.services.storage import normalize_doi, utcnow
 
 
 class PostgresPaperRepository:
     def __init__(self, database_url: str) -> None:
         self.database_url = database_url
+        self.memories = PostgresMemories(self._connect)
+        self.checkpoints = PostgresCheckpoints(self._connect, database_url)
         self.pool = AsyncConnectionPool(
             conninfo=database_url,
             kwargs={"row_factory": dict_row},
@@ -117,6 +125,7 @@ class PostgresPaperRepository:
         abstract: str | None,
         doi: str | None,
         pdf_url: str | None,
+        doc_format: DocumentFormat = "pdf",
     ) -> Paper:
         now = utcnow()
         async with self._connect() as conn:
@@ -124,9 +133,9 @@ class PostgresPaperRepository:
                 """
                 INSERT INTO papers (
                   id, title, authors, abstract, year, venue, doi, pdf_url,
-                  parse_status, source_ids, created_at, updated_at
+                  doc_format, parse_status, source_ids, created_at, updated_at
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'metadata_only', %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'metadata_only', %s, %s, %s)
                 RETURNING *
                 """,
                 (
@@ -138,6 +147,7 @@ class PostgresPaperRepository:
                     venue,
                     doi,
                     pdf_url,
+                    doc_format,
                     Jsonb(SourceIds(doi=doi).model_dump()),
                     now,
                     now,
@@ -192,16 +202,17 @@ class PostgresPaperRepository:
         original_filename: str | None,
         sha256: str | None,
         byte_size: int | None,
+        mime_type: str | None = None,
     ) -> PdfAsset:
         now = utcnow()
         async with self._connect() as conn:
             row = await conn.execute(
                 """
-                INSERT INTO pdf_assets (id, paper_id, original_filename, storage_path, sha256, byte_size, created_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                INSERT INTO pdf_assets (id, paper_id, original_filename, mime_type, storage_path, sha256, byte_size, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING *
                 """,
-                (uuid4(), paper_id, original_filename, storage_path, sha256, byte_size, now),
+                (uuid4(), paper_id, original_filename, mime_type, storage_path, sha256, byte_size, now),
             )
             await conn.execute(
                 """
@@ -246,9 +257,9 @@ class PostgresPaperRepository:
                 await conn.execute(
                     """
                     INSERT INTO text_chunks (
-                      id, paper_id, page_number, section, bbox, text, token_count, embedding, created_at
+                      id, paper_id, page_number, section, bbox, locator, text, token_count, embedding, created_at
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s::vector, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::vector, %s)
                     """,
                     (
                         chunk.id,
@@ -256,6 +267,7 @@ class PostgresPaperRepository:
                         chunk.page_number,
                         chunk.section,
                         Jsonb(chunk.bbox.model_dump() if chunk.bbox else None),
+                        Jsonb(chunk.locator.model_dump() if chunk.locator else None),
                         chunk.text,
                         chunk.token_count,
                         _vector_literal(embeddings[chunk.id]),
@@ -320,7 +332,7 @@ class PostgresPaperRepository:
         async with self._connect() as conn:
             cursor = await conn.execute(
                 """
-                SELECT id, paper_id, page_number, section, bbox, text, token_count, created_at,
+                SELECT id, paper_id, page_number, section, bbox, locator, text, token_count, created_at,
                        ((0.72 * (1 - (embedding <=> %s::vector))) + (0.28 * similarity(text, %s))) AS score
                 FROM text_chunks
                 WHERE paper_id = %s AND embedding IS NOT NULL
@@ -336,7 +348,7 @@ class PostgresPaperRepository:
         async with self._connect() as conn:
             cursor = await conn.execute(
                 """
-                SELECT id, paper_id, page_number, section, bbox, text, token_count, created_at,
+                SELECT id, paper_id, page_number, section, bbox, locator, text, token_count, created_at,
                        NULL::double precision AS score
                 FROM text_chunks
                 WHERE paper_id = %s AND id = %s
@@ -347,36 +359,80 @@ class PostgresPaperRepository:
             row = await cursor.fetchone()
         return _chunk_from_row(row) if row else None
 
+    async def create_project(self, name: str) -> ResearchProject:
+        async with self._connect() as conn:
+            cursor = await conn.execute("INSERT INTO projects(id, name) VALUES (%s, %s) RETURNING *", (uuid4(), name))
+            return ResearchProject.model_validate(await cursor.fetchone())
+
+    async def list_projects(self) -> list[ResearchProject]:
+        async with self._connect() as conn:
+            cursor = await conn.execute("SELECT * FROM projects ORDER BY created_at DESC")
+            return [ResearchProject.model_validate(r) for r in await cursor.fetchall()]
+
+    async def list_documents(self, project_id: UUID | None = None) -> list[ProjectDocument]:
+        query = "SELECT p.id, p.title, p.doc_format, p.parse_status, p.updated_at, p.embedding_provider FROM papers p "
+        if project_id:
+            query += "JOIN project_documents d ON d.paper_id=p.id WHERE d.project_id=%s ORDER BY d.position"
+        else:
+            query += "ORDER BY p.created_at DESC"
+        async with self._connect() as conn:
+            cursor = await conn.execute(query, (project_id,) if project_id else ())
+            return [ProjectDocument.model_validate(r) for r in await cursor.fetchall()]
+
+    async def add_project_documents(self, project_id: UUID, ids: list[UUID]) -> None:
+        async with self._connect() as conn:
+            cursor = await conn.execute("SELECT id FROM projects WHERE id=%s FOR UPDATE", (project_id,))
+            if not await cursor.fetchone():
+                raise KeyError("Unknown project")
+            cursor = await conn.execute("SELECT id FROM papers WHERE id=ANY(%s) FOR KEY SHARE", (ids,))
+            if len(await cursor.fetchall()) != len(set(ids)):
+                raise KeyError("Unknown document")
+            for paper_id in dict.fromkeys(ids):
+                await conn.execute(
+                    "INSERT INTO project_documents(project_id, paper_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",
+                    (project_id, paper_id),
+                )
+
+    async def list_project_sessions(self, project_id: UUID) -> list[AgentSession]:
+        async with self._connect() as conn:
+            cursor = await conn.execute("SELECT * FROM qa_sessions WHERE project_id=%s ORDER BY created_at DESC", (project_id,))
+            return [_session_from_row(r) for r in await cursor.fetchall()]
+
     async def add_qa_message(
         self,
-        paper_id: UUID,
+        paper_id: UUID | None,
         role: str,
         content: str,
         citations: list[dict],
         session_id: UUID | None = None,
+        *, document_ids: list[UUID] | None = None, target_ids: list[UUID] | None = None,
+        message_id: UUID | None = None,
     ) -> UUID:
-        message_id = uuid4()
+        message_id = message_id or uuid4()
         async with self._connect() as conn:
             await conn.execute(
                 """
-                INSERT INTO qa_messages (id, session_id, paper_id, role, content, citations, created_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                INSERT INTO qa_messages (id, session_id, paper_id, role, content, citations, created_at, document_ids, target_ids)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (id) DO NOTHING
                 """,
-                (message_id, session_id, paper_id, role, content, Jsonb(citations), utcnow()),
+                (message_id, session_id, paper_id, role, content, Jsonb(citations), utcnow(), document_ids or [], target_ids or []),
             )
+            if document_ids and role == "assistant":
+                await conn.execute("UPDATE qa_sessions SET document_ids=%s WHERE id=%s", (document_ids, session_id))
             await conn.commit()
         return message_id
 
-    async def create_qa_session(self, paper_id: UUID, title: str | None = None) -> AgentSession:
+    async def create_qa_session(self, paper_id: UUID | None, title: str | None = None, *, project_id: UUID | None = None, document_ids: list[UUID] | None = None) -> AgentSession:
         session_id = uuid4()
         async with self._connect() as conn:
             row = await conn.execute(
                 """
-                INSERT INTO qa_sessions (id, paper_id, title, created_at)
-                VALUES (%s, %s, %s, %s)
+                INSERT INTO qa_sessions (id, paper_id, title, created_at, project_id, document_ids)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 RETURNING *
                 """,
-                (session_id, paper_id, title, utcnow()),
+                (session_id, paper_id, title, utcnow(), project_id, document_ids or []),
             )
             await conn.commit()
             return _session_from_row(await row.fetchone())
@@ -416,9 +472,10 @@ class PostgresPaperRepository:
     async def create_agent_run(
         self,
         session_id: UUID,
-        paper_id: UUID,
+        paper_id: UUID | None,
         reasoning_level: str,
         strict_citations: bool,
+        *, document_ids: list[UUID] | None = None, target_ids: list[UUID] | None = None,
     ) -> AgentRun:
         run_id = uuid4()
         async with self._connect() as conn:
@@ -426,12 +483,12 @@ class PostgresPaperRepository:
                 """
                 INSERT INTO agent_runs (
                   id, session_id, paper_id, status, reasoning_level,
-                  strict_citations, created_at
+                  strict_citations, created_at, document_ids, target_ids
                 )
-                VALUES (%s, %s, %s, 'running', %s, %s, %s)
+                VALUES (%s, %s, %s, 'running', %s, %s, %s, %s, %s)
                 RETURNING *
                 """,
-                (run_id, session_id, paper_id, reasoning_level, strict_citations, utcnow()),
+                (run_id, session_id, paper_id, reasoning_level, strict_citations, utcnow(), document_ids or [], target_ids or []),
             )
             await conn.commit()
             return _run_from_row(await row.fetchone())
@@ -526,6 +583,7 @@ def _paper_from_row(row) -> Paper:
         abstract=row.get("abstract"),
         pdf_url=row.get("pdf_url"),
         pdf_path=row.get("pdf_path"),
+        doc_format=row.get("doc_format") or "pdf",
         parse_status=row.get("parse_status") or "metadata_only",
         source_ids=SourceIds(**(row.get("source_ids") or {})),
         embedding_provider=row.get("embedding_provider"),
@@ -542,6 +600,7 @@ def _asset_from_row(row) -> PdfAsset:
         id=row["id"],
         paper_id=row["paper_id"],
         original_filename=row.get("original_filename"),
+        mime_type=row.get("mime_type"),
         storage_path=row["storage_path"],
         sha256=row.get("sha256"),
         byte_size=row.get("byte_size"),
@@ -568,6 +627,7 @@ def _chunk_from_row(row) -> TextChunk:
         page_number=row["page_number"],
         section=row.get("section"),
         bbox=BoundingBox(**row["bbox"]) if row.get("bbox") else None,
+        locator=ChunkLocator(**row["locator"]) if row.get("locator") else None,
         text=row["text"],
         token_count=row["token_count"],
         score=float(row["score"]) if row.get("score") is not None else None,
@@ -577,6 +637,8 @@ def _chunk_from_row(row) -> TextChunk:
 
 def _session_from_row(row) -> AgentSession:
     return AgentSession(
+        document_ids=row.get("document_ids") or [],
+        project_id=row.get("project_id"),
         id=row["id"],
         paper_id=row["paper_id"],
         title=row.get("title"),
@@ -586,6 +648,8 @@ def _session_from_row(row) -> AgentSession:
 
 def _message_from_row(row) -> AgentMessage:
     return AgentMessage(
+        document_ids=row.get("document_ids") or [],
+        target_ids=row.get("target_ids") or [],
         id=row["id"],
         session_id=row.get("session_id"),
         paper_id=row["paper_id"],
@@ -598,6 +662,8 @@ def _message_from_row(row) -> AgentMessage:
 
 def _run_from_row(row) -> AgentRun:
     return AgentRun(
+        document_ids=row.get("document_ids") or [],
+        target_ids=row.get("target_ids") or [],
         id=row["id"],
         session_id=row["session_id"],
         paper_id=row["paper_id"],

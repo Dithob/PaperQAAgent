@@ -6,8 +6,8 @@ from uuid import UUID
 
 from app.core.config import get_settings
 from app.services.database import get_repository
+from app.services.document_service import DocumentService
 from app.services.migrations import run_migrations
-from app.services.pdf_service import PdfService
 from app.services.postgres_storage import PostgresPaperRepository
 
 
@@ -23,8 +23,10 @@ async def reindex_paper(paper_id: UUID) -> None:
     try:
         paper = await repository.get_paper(paper_id)
         if not paper or not paper.pdf_path:
-            raise ValueError("Paper or PDF asset was not found.")
-        await PdfService(settings, repository).parse_and_index(paper_id, paper.pdf_path)
+            raise ValueError("Document asset was not found.")
+        await DocumentService(settings, repository).parse_and_index(
+            paper_id, paper.pdf_path, paper.doc_format
+        )
     finally:
         await repository.close()
 

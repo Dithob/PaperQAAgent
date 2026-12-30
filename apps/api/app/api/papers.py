@@ -6,8 +6,8 @@ import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 
 from app.api.deps import (
+    document_service_dep,
     import_service_dep,
-    pdf_service_dep,
     qa_agent_dep,
     repository_dep,
     search_service_dep,
@@ -21,10 +21,10 @@ from app.models.schemas import (
     SearchResponse,
     TextChunk,
 )
+from app.services.document_service import DocumentParseError, DocumentService, infer_upload_format
 from app.services.import_service import PaperImportService
 from app.services.paper_sources import PaperSearchService, SourceFilter
-from app.services.pdf_service import PdfService
-from app.services.qa_agent import PaperQaAgent
+from app.services.qa_agent import PaperQaAgent, SessionConflict
 from app.services.storage import PaperRepository
 
 router = APIRouter(prefix="/papers", tags=["papers"])
@@ -64,27 +64,39 @@ async def upload_paper(
     doi: str | None = Form(None),
     parse_immediately: bool = Form(True),
     repository: PaperRepository = Depends(repository_dep),
-    pdf_service: PdfService = Depends(pdf_service_dep),
+    document_service: DocumentService = Depends(document_service_dep),
 ) -> ImportPaperResponse:
-    if file.content_type and file.content_type.lower() not in {"application/pdf", "application/x-pdf"}:
-        raise HTTPException(status_code=400, detail="Only PDF uploads are supported.")
+    """Upload PDF, DOCX, Markdown or TXT. Inspect paper.doc_format and paper.parse_status.
+
+    PDF pages contain text. For DOCX and text formats, decode each pages[].text
+    as JSON to read blocks or numbered lines. imported_pdf indicates file storage
+    for historical clients, including non-PDF uploads.
+    """
+    try:
+        doc_format = infer_upload_format(file.filename, file.content_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     paper = await repository.create_uploaded_paper(
-        title=title or Path(file.filename or "Uploaded paper").stem,
+        title=title or Path(file.filename or "Uploaded document").stem,
         authors=[part.strip() for part in (authors or "").split(",") if part.strip()],
         year=year,
         venue=venue,
         abstract=abstract,
         doi=doi,
         pdf_url=None,
+        doc_format=doc_format,
     )
     try:
-        pdf_path = await pdf_service.save_upload(paper, file)
+        stored_path = await document_service.save_upload(paper, file, doc_format)
     except ValueError as exc:
         await repository.delete_paper(paper.id)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if parse_immediately:
         try:
-            await pdf_service.parse_and_index(paper.id, pdf_path)
+            await document_service.parse_and_index(paper.id, stored_path, doc_format)
+        except DocumentParseError as exc:
+            raise HTTPException(422, str(exc)) from exc
         except fitz.FileDataError as exc:
             raise HTTPException(422, "Unreadable PDF file.") from exc
         except ValueError as exc:
@@ -94,10 +106,11 @@ async def upload_paper(
         except httpx.HTTPError as exc:
             raise HTTPException(502, "Embedding service unavailable.") from exc
     detail = await repository.get_paper(paper.id)
+    label = doc_format.upper()
     return ImportPaperResponse(
         paper=detail or PaperDetail(**paper.model_dump()),
         imported_pdf=True,
-        message="Uploaded and parsed PDF." if parse_immediately else "Uploaded PDF.",
+        message=f"Uploaded and parsed {label}." if parse_immediately else f"Uploaded {label}.",
     )
 
 
@@ -137,10 +150,14 @@ async def ask_paper(
         raise HTTPException(status_code=404, detail="Paper not found.")
     if paper.parse_status != "ready":
         raise HTTPException(status_code=409, detail=f"Paper is not ready. Status: {paper.parse_status}")
-    return await agent.answer(
-        paper_id,
-        payload.question,
-        payload.top_k,
-        payload.llm_config,
-        payload.session_id,
-    )
+    try:
+        return await agent.answer(
+            paper_id,
+            payload.question,
+            payload.top_k,
+            payload.llm_config,
+            payload.session_id,
+            payload.memory_enabled,
+        )
+    except SessionConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc

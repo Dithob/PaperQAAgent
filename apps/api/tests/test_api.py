@@ -1,4 +1,3 @@
-
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -11,13 +10,18 @@ def test_health() -> None:
     assert response.json() == {"status": "ok"}
 
 
-def test_upload_rejects_non_pdf() -> None:
+def test_upload_rejects_unsupported_format() -> None:
     client = TestClient(app)
     response = client.post(
         "/api/papers/upload",
-        files={"file": ("note.txt", b"hello", "text/plain")},
+        files={"file": ("archive.zip", b"PK\x03\x04fake", "application/zip")},
     )
     assert response.status_code == 400
+    legacy = client.post(
+        "/api/papers/upload",
+        files={"file": ("legacy.doc", b"\xd0\xcf\x11\xe0fake", "application/msword")},
+    )
+    assert legacy.status_code == 400
 
 
 def test_upload_rejects_fake_pdf_with_pdf_content_type() -> None:
@@ -40,6 +44,7 @@ def test_upload_returns_paper_detail_shape() -> None:
     assert response.status_code == 200
     paper = response.json()["paper"]
     assert paper["title"] == "Shape Test"
+    assert paper["doc_format"] == "pdf"
     assert paper["pages"] == []
     assert paper["chunks_count"] == 0
 

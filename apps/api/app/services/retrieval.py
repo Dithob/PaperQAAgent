@@ -37,7 +37,9 @@ class RetrievalService:
         reasoning_level: ReasoningLevel,
         top_k: int | None = None,
     ) -> list[TextChunk]:
-        plan = self.plan(question, reasoning_level, top_k)
+        return await self.retrieve_plan(paper_id, self.plan(question, reasoning_level, top_k))
+
+    async def retrieve_plan(self, paper_id: UUID, plan: RetrievalPlan) -> list[TextChunk]:
         chunks = await self.repository.search_chunks(
             paper_id,
             plan.semantic_query,

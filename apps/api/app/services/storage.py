@@ -12,20 +12,26 @@ from app.models.schemas import (
     AgentRunStep,
     AgentSession,
     BoundingBox,
+    ChunkLocator,
+    DocumentFormat,
     Paper,
     PaperDetail,
     PaperSearchResult,
     PdfAsset,
     PdfPage,
+    ProjectDocument,
+    ResearchProject,
     SourceIds,
     TextChunk,
 )
+from app.services.checkpoints import Checkpoints, LocalCheckpoints
 from app.services.embedding import (
     EmbeddingProvider,
     cosine_similarity,
     keyword_overlap,
     stable_embedding,
 )
+from app.services.memory_store import LocalMemories, MemoryStore
 
 
 def utcnow() -> datetime:
@@ -33,6 +39,19 @@ def utcnow() -> datetime:
 
 
 class PaperRepository(Protocol):
+    memories: MemoryStore
+    checkpoints: Checkpoints
+
+    async def create_project(self, name: str) -> ResearchProject: ...
+
+    async def list_projects(self) -> list[ResearchProject]: ...
+
+    async def list_documents(self, project_id: UUID | None = None) -> list[ProjectDocument]: ...
+
+    async def add_project_documents(self, project_id: UUID, ids: list[UUID]) -> None: ...
+
+    async def list_project_sessions(self, project_id: UUID) -> list[AgentSession]: ...
+
     async def delete_paper(self, paper_id: UUID) -> None: ...
 
     async def upsert_paper_from_result(self, result: PaperSearchResult) -> Paper: ...
@@ -46,6 +65,7 @@ class PaperRepository(Protocol):
         abstract: str | None,
         doi: str | None,
         pdf_url: str | None,
+        doc_format: DocumentFormat = "pdf",
     ) -> Paper: ...
 
     async def get_paper(self, paper_id: UUID) -> PaperDetail | None: ...
@@ -57,6 +77,7 @@ class PaperRepository(Protocol):
         original_filename: str | None,
         sha256: str | None,
         byte_size: int | None,
+        mime_type: str | None = None,
     ) -> PdfAsset: ...
 
     async def replace_pages_and_chunks(
@@ -91,14 +112,16 @@ class PaperRepository(Protocol):
 
     async def add_qa_message(
         self,
-        paper_id: UUID,
+        paper_id: UUID | None,
         role: str,
         content: str,
         citations: list[dict],
         session_id: UUID | None = None,
+        *, document_ids: list[UUID] | None = None, target_ids: list[UUID] | None = None,
+        message_id: UUID | None = None,
     ) -> UUID: ...
 
-    async def create_qa_session(self, paper_id: UUID, title: str | None = None) -> AgentSession: ...
+    async def create_qa_session(self, paper_id: UUID | None, title: str | None = None, *, project_id: UUID | None = None, document_ids: list[UUID] | None = None) -> AgentSession: ...
 
     async def get_qa_session(self, session_id: UUID) -> AgentSession | None: ...
 
@@ -109,9 +132,10 @@ class PaperRepository(Protocol):
     async def create_agent_run(
         self,
         session_id: UUID,
-        paper_id: UUID,
+        paper_id: UUID | None,
         reasoning_level: str,
         strict_citations: bool,
+        *, document_ids: list[UUID] | None = None, target_ids: list[UUID] | None = None,
     ) -> AgentRun: ...
 
     async def complete_agent_run(
@@ -149,6 +173,10 @@ class InMemoryPaperRepository:
         self.pages: dict[UUID, list[PdfPage]] = defaultdict(list)
         self.chunks: dict[UUID, list[TextChunk]] = defaultdict(list)
         self.embeddings: dict[UUID, list[float]] = {}
+        self.projects: dict[UUID, ResearchProject] = {}
+        self.members: dict[UUID, list[UUID]] = {}
+        self.memories = LocalMemories()
+        self.checkpoints = LocalCheckpoints(self)
         self.qa_messages: list[dict] = []
         self.qa_sessions: dict[UUID, AgentSession] = {}
         self.agent_runs: dict[UUID, AgentRun] = {}
@@ -194,6 +222,12 @@ class InMemoryPaperRepository:
 
     async def delete_paper(self, paper_id: UUID) -> None:
         self.papers.pop(paper_id, None)
+        self.memories.items = {
+            key: item for key, item in self.memories.items.items() if item.paper_id != paper_id
+        }
+        for ids in self.members.values():
+            if paper_id in ids:
+                ids.remove(paper_id)
         self.assets.pop(paper_id, None)
         chunk_ids = {chunk.id for chunk in self.chunks.pop(paper_id, [])}
         self.pages.pop(paper_id, None)
@@ -210,6 +244,7 @@ class InMemoryPaperRepository:
         self.agent_runs = {
             run_id: run for run_id, run in self.agent_runs.items() if run.paper_id != paper_id
         }
+        self.checkpoints.rows = {k: v for k, v in self.checkpoints.rows.items() if k in self.agent_runs}
         self.agent_run_steps = [
             step for step in self.agent_run_steps if step.run_id in self.agent_runs
         ]
@@ -223,6 +258,7 @@ class InMemoryPaperRepository:
         abstract: str | None,
         doi: str | None,
         pdf_url: str | None,
+        doc_format: DocumentFormat = "pdf",
     ) -> Paper:
         now = utcnow()
         paper = Paper(
@@ -234,6 +270,7 @@ class InMemoryPaperRepository:
             doi=doi,
             abstract=abstract,
             pdf_url=pdf_url,
+            doc_format=doc_format,
             parse_status="metadata_only",
             source_ids=SourceIds(doi=doi),
             created_at=now,
@@ -263,12 +300,14 @@ class InMemoryPaperRepository:
         original_filename: str | None,
         sha256: str | None,
         byte_size: int | None,
+        mime_type: str | None = None,
     ) -> PdfAsset:
         now = utcnow()
         asset = PdfAsset(
             id=uuid4(),
             paper_id=paper_id,
             original_filename=original_filename,
+            mime_type=mime_type,
             storage_path=storage_path,
             sha256=sha256,
             byte_size=byte_size,
@@ -357,20 +396,49 @@ class InMemoryPaperRepository:
                 return chunk
         return None
 
+    async def create_project(self, name: str) -> ResearchProject:
+        project = ResearchProject(id=uuid4(), name=name, created_at=utcnow())
+        self.projects[project.id] = project
+        self.members[project.id] = []
+        return project
+
+    async def list_projects(self) -> list[ResearchProject]:
+        return list(reversed(self.projects.values()))
+
+    async def list_documents(self, project_id: UUID | None = None) -> list[ProjectDocument]:
+        ids = self.members.get(project_id, []) if project_id else reversed(self.papers)
+        return [ProjectDocument.model_validate(self.papers[i], from_attributes=True) for i in ids]
+
+    async def add_project_documents(self, project_id: UUID, ids: list[UUID]) -> None:
+        if project_id not in self.projects or not set(ids).issubset(self.papers):
+            raise KeyError("Unknown project or document")
+        self.members[project_id] = list(dict.fromkeys(self.members[project_id] + ids))
+
+    async def list_project_sessions(self, project_id: UUID) -> list[AgentSession]:
+        return [s for s in reversed(self.qa_sessions.values()) if s.project_id == project_id]
+
     async def add_qa_message(
         self,
-        paper_id: UUID,
+        paper_id: UUID | None,
         role: str,
         content: str,
         citations: list[dict],
         session_id: UUID | None = None,
+        *, document_ids: list[UUID] | None = None, target_ids: list[UUID] | None = None,
+        message_id: UUID | None = None,
     ) -> UUID:
-        message_id = uuid4()
+        message_id = message_id or uuid4()
+        if any(row["id"] == message_id for row in self.qa_messages):
+            return message_id
+        if document_ids and role == "assistant":
+            self.qa_sessions[session_id] = self.qa_sessions[session_id].model_copy(update={"document_ids": document_ids})
         self.qa_messages.append(
             {
                 "id": message_id,
                 "paper_id": paper_id,
                 "session_id": session_id,
+                "document_ids": document_ids or [],
+                "target_ids": target_ids or [],
                 "role": role,
                 "content": content,
                 "citations": citations,
@@ -379,8 +447,9 @@ class InMemoryPaperRepository:
         )
         return message_id
 
-    async def create_qa_session(self, paper_id: UUID, title: str | None = None) -> AgentSession:
+    async def create_qa_session(self, paper_id: UUID | None, title: str | None = None, *, project_id: UUID | None = None, document_ids: list[UUID] | None = None) -> AgentSession:
         session = AgentSession(
+            project_id=project_id, document_ids=document_ids or [],
             id=uuid4(),
             paper_id=paper_id,
             title=title,
@@ -405,6 +474,7 @@ class InMemoryPaperRepository:
                 AgentMessage(
                     id=item["id"],
                     session_id=item.get("session_id"),
+                    document_ids=item.get("document_ids", []), target_ids=item.get("target_ids", []),
                     paper_id=item["paper_id"],
                     role=item["role"],
                     content=item["content"],
@@ -417,11 +487,13 @@ class InMemoryPaperRepository:
     async def create_agent_run(
         self,
         session_id: UUID,
-        paper_id: UUID,
+        paper_id: UUID | None,
         reasoning_level: str,
         strict_citations: bool,
+        *, document_ids: list[UUID] | None = None, target_ids: list[UUID] | None = None,
     ) -> AgentRun:
         run = AgentRun(
+            document_ids=document_ids or [], target_ids=target_ids or [],
             id=uuid4(),
             session_id=session_id,
             paper_id=paper_id,
@@ -522,6 +594,7 @@ def make_chunk(
     section: str | None,
     bbox: BoundingBox | None,
     text: str,
+    locator: ChunkLocator | None = None,
 ) -> TextChunk:
     return TextChunk(
         id=uuid4(),
@@ -529,6 +602,7 @@ def make_chunk(
         page_number=page_number,
         section=section,
         bbox=bbox,
+        locator=locator,
         text=text,
         token_count=max(1, len(text.split())),
         created_at=utcnow(),

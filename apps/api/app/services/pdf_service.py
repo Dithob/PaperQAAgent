@@ -12,7 +12,7 @@ from fastapi import UploadFile
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from app.core.config import Settings
-from app.models.schemas import BoundingBox, Paper
+from app.models.schemas import BoundingBox, ChunkLocator, Paper
 from app.services.embedding import EmbeddingProvider, create_embedding_provider, validate_embedding
 from app.services.storage import PaperRepository, make_chunk, make_page
 from app.services.url_security import validate_outbound_url
@@ -67,6 +67,7 @@ class PdfService:
                 upload.filename,
                 digest.hexdigest(),
                 total,
+                mime_type="application/pdf",
             )
         except Exception:
             target.unlink(missing_ok=True)
@@ -125,6 +126,7 @@ class PdfService:
                 Path(urlparse(current_url).path).name or "downloaded.pdf",
                 digest.hexdigest(),
                 total,
+                mime_type="application/pdf",
             )
         except Exception:
             target.unlink(missing_ok=True)
@@ -225,6 +227,12 @@ class PdfService:
                 section=selected_section,
                 bbox=bbox,
                 text=clean_text,
+                locator=ChunkLocator(
+                    kind="pdf_bbox",
+                    label=f"p.{page_number}",
+                    section=selected_section,
+                    page=page_number,
+                ),
             )
             search_from = start + max(1, len(clean_text) - CHUNK_OVERLAP)
 
