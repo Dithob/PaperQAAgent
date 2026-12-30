@@ -1,4 +1,4 @@
-# PaperQAAgent 1.0 开发交接
+# Purper 2.0 开发交接
 
 从 [交付导航](docs/README.md) 开始。[交付前交接记录](https://github.com/Dithob/PaperQAAgent/blob/ebb13f1/Assistant.md)保留旧版开发背景，其中默认向量模型、浏览器密钥持久化、测试计数与流式状态以本版本为准。
 
@@ -7,12 +7,12 @@
 |改动目标|先读文件|回归重点|
 |---|---|---|
 |启动与配置|scripts/start.ps1、apps/api/app/core/config.py|PAPERQA_OFFLINE、根目录 .env、存储路径|
-|元数据与上传|app/api/papers.py、services/paper_sources.py、import_service.py、pdf_service.py|过滤、去重、超时、无文字、部分导入|
+|元数据与上传|app/api/papers.py、services/paper_sources.py、import_service.py、document_service.py、pdf_service.py|过滤、去重、超时、无文字、部分导入|
 |检索与分块|services/retrieval.py、storage.py、postgres_storage.py、embedding.py|查询与索引同模型、分数阈值、离线有效词约束|
 |问答和验证|services/paper_agent.py、llm_providers.py、citation_verifier.py、evidence_builder.py|流式中断、结构化引用、修订和拒答|
-|问答与阅读|apps/web/app/page.tsx、components/AgentChat.tsx、PdfReader.tsx|切换会话后检查发送目标、重复定位、隐藏阅读器适宽、本地文件不重复下载|
+|问答与阅读|apps/web/app/page.tsx、components/AgentChat.tsx、DocumentViewer.tsx、PdfReader.tsx、StructuredDocReader.tsx|切换会话后检查发送目标、重复定位、隐藏阅读器适宽、Word 表格和源码行定位、本地文件不重复下载|
 |语言与配置|apps/web/lib/i18n.tsx、components/SearchPanel.tsx、SettingsPanel.tsx|中英文布局、检索乱序、测试结果与当前模型一致、重开设置时密钥隐藏|
-|迁移|infra/init.sql、infra/migrations、services/migrations.py|新库基线、旧库向量失效、按论文重建|
+|迁移|infra/init.sql、infra/migrations、services/migrations.py|新库登记 001–003、旧库默认 PDF、重连读回 locator、按格式重建|
 
 ## 维护约定
 
