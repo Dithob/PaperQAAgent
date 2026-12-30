@@ -1,0 +1,3191 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="vellum">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Purper 2.0 — 多格式文档精读与原位证据溯源工作台 · 平面重构原型</title>
+  <style>
+    /* ==========================================================================
+       PURPER 2.0 — EDITORIAL & FORENSIC GRAPHIC DESIGN SYSTEM
+       Theme: "Aubergine Ink & Warm Vellum" (暖宣紫椒) / "Obsidian Plum" (暗夜墨紫)
+       Typographic Triad:
+         1. UI & Synthesis  -> Clean Geometric/Humanist Sans
+         2. Verbatim Source -> Editorial Academic Serif
+         3. Anchors & Telemetry -> Tabular Monospace
+       ========================================================================== */
+    :root,
+    [data-theme="vellum"] {
+      /* Surfaces — Iris Vellum & Royal Purple Pepper */
+      --bg-app: #F5F2FA;
+      --bg-rail: #ECE7F5;
+      --bg-rail-card: #F7F4FC;
+      --bg-desk: #FBF9FE;
+      --bg-stage: #E5DFF0;
+      --bg-sheet: #FFFFFF;
+      --bg-elevated: #FFFFFF;
+      --bg-subtle: #F2EEF9;
+      --bg-overlay: rgba(20, 14, 34, 0.44);
+
+      /* Ink Hierarchy */
+      --ink-1: #181324;
+      --ink-2: #332A48;
+      --ink-3: #655B7A;
+      --ink-4: #9086A6;
+
+      /* Architectural Hairlines */
+      --line-soft: rgba(42, 24, 76, 0.085);
+      --line-mid: rgba(42, 24, 76, 0.14);
+      --line-strong: rgba(42, 24, 76, 0.24);
+
+      /* Brand: Purple Pepper (紫椒主色) */
+      --purper: #5E2D91;
+      --purper-hover: #4A2075;
+      --purper-vivid: #7C3AED;
+      --purper-grad: linear-gradient(135deg, #7C3AED 0%, #5E2D91 56%, #3B1564 100%);
+      --purper-crown: linear-gradient(90deg, #1F8268 0%, #7C3AED 32%, #5E2D91 66%, #D9485F 100%);
+      --purper-wash: rgba(94, 45, 145, 0.09);
+      --purper-wash-strong: rgba(124, 58, 237, 0.15);
+      --purper-border: rgba(94, 45, 145, 0.28);
+
+      /* Forensic Highlight & Chili Crimson (辛辣朱砂定位色) */
+      --chili: #C83A58;
+      --chili-wash: rgba(200, 58, 88, 0.09);
+      --chili-bbox: rgba(200, 58, 88, 0.11);
+      --chili-border: rgba(200, 58, 88, 0.45);
+
+      /* Botanical Calyx Emerald (果蒂青绿校验色) */
+      --calyx: #1B7A60;
+      --calyx-wash: rgba(27, 122, 96, 0.09);
+      --calyx-border: rgba(27, 122, 96, 0.26);
+
+      /* Format Semantic Spines */
+      --fmt-pdf: #C83A58;
+      --fmt-pdf-bg: rgba(200, 58, 88, 0.10);
+      --fmt-docx: #394BB5;
+      --fmt-docx-bg: rgba(57, 75, 181, 0.10);
+      --fmt-md: #5B2A8C;
+      --fmt-md-bg: rgba(91, 42, 140, 0.10);
+      --fmt-txt: #1B7A60;
+      --fmt-txt-bg: rgba(27, 122, 96, 0.10);
+
+      --amber: #A15C07;
+      --amber-wash: rgba(161, 92, 7, 0.10);
+
+      /* Shadows */
+      --shadow-sheet: 0 1px 3px rgba(20, 15, 30, 0.05), 0 12px 34px -8px rgba(20, 15, 30, 0.11);
+      --shadow-dock: 0 2px 6px rgba(20, 15, 30, 0.04), 0 14px 32px -10px rgba(24, 18, 38, 0.12);
+      --shadow-drawer: -16px 0 48px rgba(18, 12, 28, 0.18);
+    }
+
+    [data-theme="obsidian"] {
+      --bg-app: #121017;
+      --bg-rail: #16131D;
+      --bg-rail-card: #1E1A27;
+      --bg-desk: #191621;
+      --bg-stage: #110F16;
+      --bg-sheet: #211D2B;
+      --bg-elevated: #231F2E;
+      --bg-subtle: #282335;
+      --bg-overlay: rgba(5, 4, 9, 0.68);
+
+      --ink-1: #F2EFF7;
+      --ink-2: #C8C1D6;
+      --ink-3: #9289A6;
+      --ink-4: #685F7A;
+
+      --line-soft: rgba(235, 225, 255, 0.075);
+      --line-mid: rgba(235, 225, 255, 0.13);
+      --line-strong: rgba(235, 225, 255, 0.24);
+
+      --purper: #9D6CE0;
+      --purper-hover: #B185EE;
+      --purper-vivid: #A97AE8;
+      --purper-wash: rgba(157, 108, 224, 0.14);
+      --purper-wash-strong: rgba(157, 108, 224, 0.22);
+      --purper-border: rgba(157, 108, 224, 0.36);
+
+      --chili: #F06480;
+      --chili-wash: rgba(240, 100, 128, 0.14);
+      --chili-bbox: rgba(240, 100, 128, 0.15);
+      --chili-border: rgba(240, 100, 128, 0.55);
+
+      --calyx: #3CC29E;
+      --calyx-wash: rgba(60, 194, 158, 0.13);
+      --calyx-border: rgba(60, 194, 158, 0.32);
+
+      --fmt-pdf: #F06480;
+      --fmt-pdf-bg: rgba(240, 100, 128, 0.15);
+      --fmt-docx: #7488FF;
+      --fmt-docx-bg: rgba(116, 136, 255, 0.15);
+      --fmt-md: #B488F2;
+      --fmt-md-bg: rgba(180, 136, 242, 0.15);
+      --fmt-txt: #3CC29E;
+      --fmt-txt-bg: rgba(60, 194, 158, 0.15);
+
+      --amber: #E5A445;
+      --amber-wash: rgba(229, 164, 69, 0.14);
+
+      --shadow-sheet: 0 2px 6px rgba(0, 0, 0, 0.3), 0 18px 42px -10px rgba(0, 0, 0, 0.55);
+      --shadow-dock: 0 12px 32px -8px rgba(0, 0, 0, 0.5);
+      --shadow-drawer: -18px 0 54px rgba(0, 0, 0, 0.6);
+    }
+
+    :root {
+      --font-sans: "Inter", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-serif: "Source Serif 4", "Charter", "Georgia", "Noto Serif SC", "Songti SC", "STSong", serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", "Consolas", monospace;
+      --rail-w: 278px;
+      --stage-w: 52%;
+      --radius-xs: 5px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--line-mid);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--line-strong);
+    }
+
+    /* ==========================================================================
+       1. UNIFIED ARCHITECTURAL TOP SPINE (48px — Eliminates 4x Title Redundancy)
+       ========================================================================== */
+    .app-shell {
+      display: grid;
+      grid-template-rows: 48px minmax(0, 1fr);
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+    }
+
+    .top-spine {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 2px 14px 0;
+      background: var(--bg-rail);
+      border-bottom: 1px solid var(--line-mid);
+      user-select: none;
+      position: relative;
+      z-index: 20;
+    }
+    .top-spine::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2.5px;
+      background: var(--purper-crown, linear-gradient(90deg, #1F8268, #7C3AED, #5E2D91, #D9485F));
+    }
+
+    .spine-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .brand-wordmark {
+      font-weight: 780;
+      font-size: 15.5px;
+      letter-spacing: -0.03em;
+      color: var(--ink-1);
+    }
+
+    .brand-edition {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      color: var(--purper);
+      background: var(--purper-wash);
+      border: 1px solid var(--purper-border);
+    }
+
+    .v-rule {
+      width: 1px;
+      height: 18px;
+      background: var(--line-mid);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: var(--radius-xs);
+      color: var(--ink-2);
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .icon-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-1);
+      border-color: var(--line-soft);
+    }
+    .icon-btn.active {
+      background: var(--purper-wash);
+      color: var(--purper);
+      border-color: var(--purper-border);
+    }
+
+    /* Scene Mode Switcher (Studio / Focus / Empty Onboarding) */
+    .mode-segmented {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line-soft);
+      border-radius: 7px;
+      gap: 2px;
+    }
+    .mode-btn {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 560;
+      color: var(--ink-3);
+      transition: all 0.15s ease;
+    }
+    .mode-btn:hover {
+      color: var(--ink-1);
+    }
+    .mode-btn.active {
+      background: var(--bg-elevated);
+      color: var(--ink-1);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Center Active Document Spine */
+    .spine-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      gap: 8px;
+    }
+
+    .active-volume-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 100%;
+      height: 32px;
+      padding: 0 10px 0 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--line-mid);
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .fmt-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .fmt-chip.pdf { color: var(--fmt-pdf); background: var(--fmt-pdf-bg); }
+    .fmt-chip.docx { color: var(--fmt-docx); background: var(--fmt-docx-bg); }
+    .fmt-chip.md { color: var(--fmt-md); background: var(--fmt-md-bg); }
+    .fmt-chip.txt { color: var(--fmt-txt); background: var(--fmt-txt-bg); }
+
+    .volume-spine-title {
+      font-weight: 640;
+      font-size: 12.5px;
+      color: var(--ink-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+
+    .volume-spine-telemetry {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-dot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--calyx);
+      background: var(--calyx-wash);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .status-dot-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--calyx);
+    }
+
+    .session-pill-select {
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--line-mid);
+      background: var(--bg-desk);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      max-width: 175px;
+      cursor: pointer;
+    }
+
+    .spine-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .engine-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--line-mid);
+      font-size: 11.5px;
+      font-weight: 560;
+      color: var(--ink-2);
+      transition: border-color 0.15s ease;
+    }
+    .engine-pill:hover {
+      border-color: var(--purper);
+      color: var(--ink-1);
+    }
+    .engine-led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--purper);
+      box-shadow: 0 0 0 2px var(--purper-wash);
+    }
+
+    /* ==========================================================================
+       2. THREE-ZONE ASYMMETRIC EDITORIAL WORKBENCH
+       ========================================================================== */
+    .workbench {
+      display: grid;
+      grid-template-columns: var(--rail-w) 5px minmax(400px, 1fr) 5px var(--stage-w);
+      height: 100%;
+      min-height: 0;
+      position: relative;
+    }
+    .workbench.rail-collapsed {
+      grid-template-columns: 0px 0px minmax(420px, 1fr) 5px var(--stage-w);
+    }
+    .workbench.rail-collapsed .folio-rail,
+    .workbench.rail-collapsed .splitter-left {
+      display: none;
+    }
+
+    .splitter {
+      background: transparent;
+      cursor: col-resize;
+      position: relative;
+      z-index: 10;
+      transition: background 0.15s ease;
+    }
+    .splitter::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 2px;
+      width: 1px;
+      background: var(--line-mid);
+      transition: all 0.15s ease;
+    }
+    .splitter:hover::after,
+    .splitter.dragging::after {
+      left: 1px;
+      width: 3px;
+      background: var(--purper);
+    }
+
+    /* ==========================================================================
+       ZONE A: ARCHIVAL FOLIO RAIL (左侧卷宗与检索书架)
+       ========================================================================== */
+    .folio-rail {
+      background: var(--bg-rail);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .rail-header {
+      padding: 12px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rail-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 3px;
+      background: var(--bg-stage);
+      border-radius: 8px;
+      border: 1px solid var(--line-soft);
+    }
+
+    .rail-tab {
+      height: 28px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .rail-tab.active {
+      background: var(--bg-elevated);
+      color: var(--ink-1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .rail-count {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--purper-wash);
+      color: var(--purper);
+    }
+
+    /* Compact Collapsible Ingest Ticket */
+    .ingest-ticket {
+      border: 1px dashed var(--line-strong);
+      border-radius: 10px;
+      background: var(--bg-rail-card);
+      padding: 9px 11px;
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .ingest-ticket:hover,
+    .ingest-ticket.dragover {
+      border-color: var(--purper);
+      background: var(--purper-wash);
+    }
+    .ingest-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ingest-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 620;
+      color: var(--ink-1);
+    }
+    .ingest-plus {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--purper);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .ingest-sub {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      padding-left: 29px;
+    }
+
+    .rail-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .shelf-group-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+      padding: 0 2px 6px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    /* Volume Folio Cards with Left Format Spine */
+    .folio-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .folio-card {
+      position: relative;
+      text-align: left;
+      padding: 10px 11px 10px 14px;
+      background: var(--bg-rail-card);
+      border: 1px solid var(--line-soft);
+      border-radius: 9px;
+      transition: all 0.16s ease;
+      overflow: hidden;
+    }
+    .folio-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3.5px;
+      background: var(--line-strong);
+      transition: width 0.16s ease;
+    }
+    .folio-card[data-fmt="pdf"]::before { background: var(--fmt-pdf); }
+    .folio-card[data-fmt="docx"]::before { background: var(--fmt-docx); }
+    .folio-card[data-fmt="md"]::before { background: var(--fmt-md); }
+    .folio-card[data-fmt="txt"]::before { background: var(--fmt-txt); }
+
+    .folio-card:hover {
+      background: var(--bg-elevated);
+      border-color: var(--line-mid);
+      transform: translateY(-1px);
+    }
+    .folio-card.active {
+      background: var(--bg-elevated);
+      border-color: var(--purper-border);
+      box-shadow: 0 4px 14px -4px rgba(30, 18, 52, 0.10);
+    }
+    .folio-card.active::before {
+      width: 4.5px;
+    }
+
+    .folio-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .folio-filename {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .folio-title {
+      font-size: 12.8px;
+      font-weight: 650;
+      line-height: 1.38;
+      color: var(--ink-1);
+      margin-bottom: 6px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .folio-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+    }
+
+    /* Cited Evidence Anchor Index (卷内证据锚点速览) */
+    .anchor-index-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .anchor-index-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      background: var(--bg-rail-card);
+      border: 1px solid transparent;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .anchor-index-item:hover {
+      background: var(--bg-elevated);
+      border-color: var(--line-mid);
+    }
+    .anchor-index-item.active {
+      background: var(--chili-wash);
+      border-color: var(--chili-border);
+    }
+
+    .anchor-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--chili);
+      background: var(--bg-elevated);
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--chili-border);
+    }
+
+    .anchor-summary {
+      font-size: 11.5px;
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .anchor-score {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+    }
+
+    /* Academic 4-Source Discovery Panel */
+    .search-box-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .search-input-row {
+      display: flex;
+      gap: 6px;
+    }
+    .clean-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--line-mid);
+      background: var(--bg-elevated);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .clean-input:focus {
+      border-color: var(--purper);
+    }
+    .primary-mini-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 7px;
+      background: var(--purper);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .primary-mini-btn:hover {
+      background: var(--purper-hover);
+    }
+
+    .source-health-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .source-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg-rail-card);
+      border: 1px solid var(--line-soft);
+      font-size: 10.5px;
+      color: var(--ink-2);
+    }
+    .source-chip i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--calyx);
+      display: inline-block;
+      margin-right: 5px;
+    }
+    .source-chip span.ms {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-3);
+    }
+
+    .bib-card {
+      padding: 10px 11px;
+      border-radius: 9px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--line-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bib-venue {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--purper);
+    }
+    .bib-title {
+      font-size: 12.2px;
+      font-weight: 650;
+      line-height: 1.38;
+      color: var(--ink-1);
+    }
+    .bib-authors {
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .bib-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line-soft);
+    }
+    .import-btn {
+      font-size: 11px;
+      font-weight: 640;
+      color: var(--purper);
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--purper-wash);
+      border: 1px solid var(--purper-border);
+    }
+    .import-btn:hover {
+      background: var(--purper);
+      color: #fff;
+    }
+
+    /* ==========================================================================
+       ZONE B: FORENSIC INQUIRY DOSSIER (中栏：辛辣追问与证据链案卷)
+       ========================================================================== */
+    .inquiry-desk {
+      background: var(--bg-desk);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      position: relative;
+    }
+
+    .dossier-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 24px 18px;
+    }
+
+    .dossier-measure {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Editorial Dossier Header */
+    .dossier-masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line-mid);
+    }
+    .masthead-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--purper);
+      white-space: nowrap;
+    }
+    .masthead-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Turn Block (Editorial Q & Grounded A — No Consumer Chat Bubbles!) */
+    .inquiry-turn {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .turn-question-block {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .turn-q-left {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .turn-q-index {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--purper);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--purper-wash);
+      flex-shrink: 0;
+    }
+    .turn-q-text {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.42;
+      letter-spacing: -0.015em;
+      color: var(--ink-1);
+    }
+
+    /* Forensic Pipeline Trace Strip */
+    .trace-ribbon {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line-soft);
+      font-size: 11.5px;
+    }
+    .trace-steps {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      color: var(--ink-2);
+    }
+    .trace-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 540;
+    }
+    .trace-step svg {
+      color: var(--calyx);
+      flex-shrink: 0;
+    }
+    .trace-sep {
+      color: var(--ink-4);
+      font-family: var(--font-mono);
+    }
+    .trace-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+    .confidence-seal {
+      color: var(--calyx);
+      background: var(--calyx-wash);
+      border: 1px solid var(--calyx-border);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 650;
+    }
+
+    /* Answer Prose & Metric Comparison Matrix */
+    .answer-prose {
+      font-size: 13.8px;
+      line-height: 1.68;
+      color: var(--ink-1);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .answer-prose p {
+      color: var(--ink-1);
+    }
+    .answer-prose strong {
+      font-weight: 680;
+      color: var(--ink-1);
+    }
+
+    /* Side-by-Side Metric Contrast Card (Prevents confusing Result vs Baseline!) */
+    .metric-contrast-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 2px 0;
+    }
+    .metric-tile {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--line-mid);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .metric-tile.primary {
+      border-left: 3px solid var(--purper);
+    }
+    .metric-tile.baseline {
+      border-left: 3px solid var(--ink-4);
+    }
+    .metric-kicker {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .metric-kicker > span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .metric-num {
+      font-family: var(--font-mono);
+      font-size: 21px;
+      font-weight: 760;
+      letter-spacing: -0.03em;
+      color: var(--ink-1);
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-tile.primary .metric-num {
+      color: var(--purper);
+    }
+    .metric-cond {
+      font-size: 11.2px;
+      color: var(--ink-3);
+      line-height: 1.38;
+    }
+
+    /* Inline Provenance Anchor Capsule */
+    .cite-capsule {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 680;
+      line-height: 1.35;
+      padding: 1px 7px;
+      margin: 0 2px;
+      border-radius: 5px;
+      color: var(--chili);
+      background: var(--chili-wash);
+      border: 1px solid var(--chili-border);
+      vertical-align: baseline;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .cite-capsule:hover,
+    .cite-capsule.active {
+      background: var(--chili);
+      color: #fff;
+      border-color: var(--chili);
+      transform: translateY(-1px);
+    }
+
+    /* Verbatim Provenance Dossier Cards (原位证据切片) */
+    .provenance-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .provenance-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+
+    .evidence-ledger {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .evidence-card {
+      text-align: left;
+      padding: 11px 13px 11px 15px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--line-mid);
+      position: relative;
+      transition: all 0.16s ease;
+    }
+    .evidence-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--purper);
+      opacity: 0.55;
+      transition: all 0.16s ease;
+    }
+    .evidence-card:hover {
+      border-color: var(--chili-border);
+      box-shadow: 0 4px 16px -6px rgba(200, 58, 88, 0.18);
+    }
+    .evidence-card.active {
+      border-color: var(--chili);
+      background: var(--bg-elevated);
+      box-shadow: 0 6px 20px -8px rgba(200, 58, 88, 0.25);
+    }
+    .evidence-card.active::before {
+      background: var(--chili);
+      opacity: 1;
+      top: 0;
+      bottom: 0;
+      border-radius: 10px 0 0 10px;
+    }
+
+    .evidence-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .evidence-locus {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--ink-1);
+      min-width: 0;
+    }
+    .evidence-locus-badge {
+      color: var(--chili);
+      background: var(--chili-wash);
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .evidence-coords {
+      color: var(--ink-3);
+      font-size: 10.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .score-meter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink-3);
+      font-size: 10.5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .score-bar {
+      width: 44px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+    .score-bar > i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--purper), var(--chili));
+      border-radius: 999px;
+    }
+
+    /* Editorial Serif for Verbatim Source Excerpt */
+    .evidence-quote {
+      font-family: var(--font-serif);
+      font-size: 13.4px;
+      line-height: 1.65;
+      color: var(--ink-2);
+    }
+    .evidence-quote mark {
+      background: var(--chili-wash);
+      color: var(--ink-1);
+      padding: 0 3px;
+      border-radius: 3px;
+      border-bottom: 1.5px solid var(--chili-border);
+    }
+
+    /* Floating Command Composer Dock */
+    .composer-outer {
+      padding: 6px 24px 12px;
+      background: linear-gradient(180deg, transparent 0%, var(--bg-desk) 24%);
+    }
+    .composer-dock {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .prompt-suggestions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .prompt-chip {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--line-mid);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      transition: all 0.15s ease;
+    }
+    .prompt-chip:hover {
+      border-color: var(--purper);
+      color: var(--purper);
+      background: var(--purper-wash);
+    }
+
+    .composer-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow-dock);
+      padding: 10px 12px 9px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .composer-box:focus-within {
+      border-color: var(--purper);
+      box-shadow: 0 0 0 3px var(--purper-wash), var(--shadow-dock);
+    }
+
+    .composer-textarea {
+      width: 100%;
+      min-height: 34px;
+      max-height: 100px;
+      resize: none;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 13.2px;
+      line-height: 1.5;
+      color: var(--ink-1);
+    }
+    .composer-textarea::placeholder {
+      color: var(--ink-4);
+    }
+
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      margin-top: 4px;
+      border-top: 1px solid var(--line-soft);
+      flex-wrap: wrap;
+    }
+
+    .composer-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .depth-pills {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 7px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line-soft);
+    }
+    .depth-pill {
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 580;
+      color: var(--ink-3);
+    }
+    .depth-pill.active {
+      background: var(--bg-elevated);
+      color: var(--purper);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .guard-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 550;
+      color: var(--ink-2);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line-soft);
+    }
+    .guard-toggle.on {
+      color: var(--calyx);
+      background: var(--calyx-wash);
+      border-color: var(--calyx-border);
+    }
+
+    .send-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 14px;
+      border-radius: 8px;
+      background: var(--purper);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 650;
+      transition: all 0.15s ease;
+    }
+    .send-btn:hover {
+      background: var(--purper-hover);
+      transform: translateY(-0.5px);
+    }
+
+    /* ==========================================================================
+       ZONE C: IN-SITU SOURCE STAGE (右栏：多格式原位归源检视台)
+       ========================================================================== */
+    .source-stage {
+      background: var(--bg-stage);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .stage-toolbar {
+      height: 44px;
+      padding: 0 14px;
+      background: var(--bg-desk);
+      border-bottom: 1px solid var(--line-mid);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .stage-tool-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stage-mode-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .locked-anchor-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--chili);
+      background: var(--chili-wash);
+      border: 1px solid var(--chili-border);
+      white-space: nowrap;
+    }
+
+    /* Page / Section Heat-Dot Scrubber */
+    .page-scrubber {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 4px;
+      border-radius: 7px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line-soft);
+    }
+    .scrubber-page {
+      position: relative;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .scrubber-page:hover {
+      color: var(--ink-1);
+      background: var(--bg-elevated);
+    }
+    .scrubber-page.active {
+      background: var(--ink-1);
+      color: var(--bg-elevated);
+    }
+    .scrubber-page.has-cite::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 4.5px;
+      height: 4.5px;
+      border-radius: 50%;
+      background: var(--chili);
+    }
+
+    .zoom-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .stage-canvas-scroll {
+      flex: 1;
+      overflow: auto;
+      padding: 24px 26px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    /* 1. PDF PHYSICAL SHEET + COORDINATE RULER + BBOX OVERLAY */
+    .pdf-sheet {
+      width: 100%;
+      max-width: 640px;
+      background: var(--bg-sheet);
+      border: 1px solid var(--line-mid);
+      border-radius: 4px;
+      box-shadow: var(--shadow-sheet);
+      padding: 40px 46px 44px 52px;
+      position: relative;
+      transform-origin: top center;
+      transition: transform 0.18s ease;
+    }
+
+    /* Subtle Left Coordinate Margin Ruler */
+    .pdf-margin-ruler {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 26px;
+      border-right: 1px dashed var(--line-soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 40px 0;
+      pointer-events: none;
+      user-select: none;
+    }
+    .pdf-margin-ruler span {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      color: var(--ink-4);
+      text-align: center;
+    }
+
+    .pdf-running-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--line-mid);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+      text-transform: uppercase;
+    }
+
+    .pdf-typography {
+      font-family: var(--font-serif);
+      color: var(--ink-1);
+      line-height: 1.72;
+      font-size: 14px;
+    }
+    .pdf-h1 {
+      font-size: 21px;
+      font-weight: 750;
+      line-height: 1.3;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+    .pdf-authors {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-bottom: 18px;
+    }
+    .pdf-h2 {
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      font-weight: 720;
+      letter-spacing: -0.01em;
+      margin: 18px 0 8px;
+      color: var(--ink-1);
+    }
+    .pdf-p {
+      margin-bottom: 12px;
+      text-align: justify;
+    }
+
+    /* Forensic Bounding-Box Region */
+    .bbox-region {
+      position: relative;
+      margin: 10px -10px 14px;
+      padding: 10px 12px;
+      border-radius: 5px;
+      border: 1.5px solid transparent;
+      transition: all 0.24s ease;
+      cursor: pointer;
+    }
+    .bbox-region:hover {
+      border-color: var(--purper-border);
+      background: var(--purper-wash);
+    }
+    .bbox-region.highlighted {
+      background: var(--chili-bbox);
+      border-color: var(--chili);
+      box-shadow: 0 0 0 4px var(--chili-wash);
+    }
+    .bbox-callout-tag {
+      display: none;
+      position: absolute;
+      top: -11px;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: var(--chili);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(200, 58, 88, 0.3);
+    }
+    .bbox-region.highlighted .bbox-callout-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    @keyframes bboxPulse {
+      0% { box-shadow: 0 0 0 0 rgba(200, 58, 88, 0.48); }
+      70% { box-shadow: 0 0 0 10px rgba(200, 58, 88, 0); }
+      100% { box-shadow: 0 0 0 4px var(--chili-wash); }
+    }
+    .bbox-region.pulse {
+      animation: bboxPulse 0.85s ease-out;
+    }
+
+    .pdf-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      margin: 8px 0 4px;
+    }
+    .pdf-table th,
+    .pdf-table td {
+      padding: 7px 9px;
+      border-top: 1px solid var(--line-mid);
+      border-bottom: 1px solid var(--line-mid);
+      text-align: left;
+    }
+    .pdf-table th {
+      font-weight: 680;
+      background: var(--bg-subtle);
+      color: var(--ink-2);
+    }
+    .pdf-table td.num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pdf-running-foot {
+      margin-top: 26px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line-soft);
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-4);
+    }
+
+    /* 2. DOCX OOXML STRUCTURED BLOCKS VIEW */
+    .docx-sheet {
+      width: 100%;
+      max-width: 650px;
+      background: var(--bg-sheet);
+      border: 1px solid var(--line-mid);
+      border-radius: 8px;
+      box-shadow: var(--shadow-sheet);
+      padding: 34px 40px 42px 58px;
+    }
+    .docx-block {
+      position: relative;
+      padding: 8px 12px;
+      margin: 4px 0;
+      border-radius: 6px;
+      border: 1.5px solid transparent;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .docx-block:hover {
+      background: var(--purper-wash);
+    }
+    .docx-block.highlighted {
+      background: var(--chili-bbox);
+      border-color: var(--chili);
+    }
+    .docx-pilcrow {
+      position: absolute;
+      left: -42px;
+      top: 10px;
+      width: 32px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-4);
+    }
+    .docx-block.highlighted .docx-pilcrow {
+      color: var(--chili);
+    }
+
+    /* 3. MARKDOWN SOURCE LINE PROVENANCE VIEW */
+    .md-code-sheet {
+      width: 100%;
+      max-width: 660px;
+      background: var(--bg-sheet);
+      border: 1px solid var(--line-mid);
+      border-radius: 10px;
+      box-shadow: var(--shadow-sheet);
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .md-sheet-head {
+      padding: 9px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--line-mid);
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .md-lines {
+      padding: 10px 0;
+    }
+    .md-line {
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr);
+      padding: 2px 16px 2px 0;
+      line-height: 1.75;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+    }
+    .md-line:hover {
+      background: var(--purper-wash);
+    }
+    .md-line.highlighted {
+      background: var(--chili-bbox);
+      border-left-color: var(--chili);
+    }
+    .md-ln {
+      text-align: right;
+      padding-right: 14px;
+      color: var(--ink-4);
+      user-select: none;
+      font-size: 11px;
+    }
+    .md-line.highlighted .md-ln {
+      color: var(--chili);
+      font-weight: 700;
+    }
+    .md-code {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--ink-1);
+    }
+    .md-code .tok-h { color: var(--purper); font-weight: 700; }
+    .md-code .tok-kw { color: var(--chili); font-weight: 600; }
+    .md-code .tok-meta { color: var(--ink-3); }
+
+    /* ==========================================================================
+       EMPTY / ONBOARDING VIEW ("Scholar's Desk Drop Canvas")
+       ========================================================================== */
+    .onboarding-canvas {
+      display: none;
+      height: 100%;
+      overflow-y: auto;
+      padding: 44px 24px;
+      background:
+        radial-gradient(circle at 20% 15%, var(--purper-wash), transparent 42%),
+        radial-gradient(circle at 82% 80%, var(--chili-wash), transparent 40%),
+        var(--bg-desk);
+    }
+    .onboarding-canvas.visible {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .onboarding-card {
+      max-width: 860px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .onboard-hero {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .onboard-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--purper);
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--purper-wash);
+      border: 1px solid var(--purper-border);
+    }
+    .onboard-title {
+      font-family: var(--font-serif);
+      font-size: 32px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--ink-1);
+    }
+    .onboard-sub {
+      max-width: 580px;
+      font-size: 14.5px;
+      color: var(--ink-2);
+      line-height: 1.68;
+    }
+    .onboard-drop-stage {
+      padding: 32px 28px;
+      border-radius: 16px;
+      background: var(--bg-elevated);
+      border: 1.5px dashed var(--purper-border);
+      box-shadow: var(--shadow-sheet);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .onboard-drop-stage:hover {
+      border-color: var(--purper);
+      transform: translateY(-2px);
+    }
+    .onboard-samples-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .sample-launch-card {
+      text-align: left;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--line-mid);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.16s ease;
+    }
+    .sample-launch-card:hover {
+      border-color: var(--purper);
+      box-shadow: var(--shadow-dock);
+      transform: translateY(-2px);
+    }
+
+    /* ==========================================================================
+       18-PROVIDER MODEL & GUARDRAIL SLIDE-OVER DRAWER
+       ========================================================================== */
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--bg-overlay);
+      backdrop-filter: blur(3px);
+      z-index: 50;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.open {
+      display: flex;
+    }
+    .settings-drawer {
+      width: 430px;
+      max-width: 94vw;
+      height: 100%;
+      background: var(--bg-elevated);
+      border-left: 1px solid var(--line-mid);
+      box-shadow: var(--shadow-drawer);
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line-mid);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .security-banner {
+      padding: 11px 13px;
+      border-radius: 9px;
+      background: var(--calyx-wash);
+      border: 1px solid var(--calyx-border);
+      font-size: 12px;
+      color: var(--ink-1);
+      line-height: 1.55;
+    }
+    .provider-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .provider-tile {
+      padding: 8px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--line-mid);
+      background: var(--bg-desk);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: left;
+      color: var(--ink-2);
+    }
+    .provider-tile.active {
+      border-color: var(--purper);
+      background: var(--purper-wash);
+      color: var(--purper);
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--ink-2);
+    }
+    .drawer-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--line-mid);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Toast Notification */
+    .toast-pill {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: var(--ink-1);
+      color: var(--bg-elevated);
+      font-size: 12px;
+      font-weight: 580;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 80;
+    }
+    .toast-pill.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Mobile / Narrow Viewport Responsive Tab Bar */
+    .mobile-nav {
+      display: none;
+    }
+    @media (max-width: 1080px) {
+      .mode-segmented, .volume-spine-telemetry, .session-pill-select {
+        display: none;
+      }
+      .workbench,
+      .workbench.rail-collapsed {
+        grid-template-columns: 1fr !important;
+      }
+      .splitter {
+        display: none !important;
+      }
+      .folio-rail, .inquiry-desk, .source-stage {
+        display: none;
+      }
+      .workbench[data-mobile="rail"] .folio-rail { display: flex; }
+      .workbench[data-mobile="desk"] .inquiry-desk { display: flex; }
+      .workbench[data-mobile="stage"] .source-stage { display: flex; }
+      .mobile-nav {
+        display: inline-flex;
+        gap: 3px;
+        padding: 2px;
+        background: var(--bg-subtle);
+        border-radius: 7px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ======================================================================
+         1. UNIFIED TOP SPINE (Single Source of Document & Engine Truth)
+         ====================================================================== -->
+    <header class="top-spine">
+      <div class="spine-left">
+        <div class="brand-lockup">
+          <!-- Authentic Purper 2.0 Fanned Multi-Format Cards + Purple Pepper Seal -->
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="purperPep" x1="-7" y1="-7" x2="10" y2="12" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#8B5CF6"/>
+                <stop offset="55%" stop-color="#5E2D91"/>
+                <stop offset="100%" stop-color="#381560"/>
+              </linearGradient>
+            </defs>
+            <rect x="3" y="3" width="58" height="58" rx="14" fill="#F6F3FA" stroke="#DFD5F0" stroke-width="2"/>
+            <g transform="rotate(-20 26 50)">
+              <rect x="22" y="15" width="24" height="33" rx="3.5" fill="#EEF2FF" stroke="#4353B8" stroke-width="1.8"/>
+              <rect x="25" y="18.5" width="4.5" height="2.4" rx="1" fill="#4353B8"/>
+            </g>
+            <g transform="rotate(-9 26 50)">
+              <rect x="22" y="15" width="24" height="33" rx="3.5" fill="#FFF1F3" stroke="#D9485F" stroke-width="1.8"/>
+              <rect x="25" y="18.5" width="4.5" height="2.4" rx="1" fill="#D9485F"/>
+            </g>
+            <g transform="rotate(2 26 50)">
+              <rect x="22" y="15" width="24" height="33" rx="3.5" fill="#FFFFFF" stroke="#C7B9E3" stroke-width="1.8"/>
+              <line x1="26" y1="21" x2="39" y2="21" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
+              <rect x="25.5" y="25" width="16.5" height="7" rx="1.8" fill="#7C3AED" fill-opacity="0.15" stroke="#7C3AED" stroke-width="1.3"/>
+              <line x1="26" y1="36" x2="35" y2="36" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(42.5, 41.5) rotate(-6)">
+              <path d="M-6.5 -4.5C-9 3.5 -4.5 11 9.5 11.8C3 8 2.6 1.2 5.8 -5C2.5 -7.5 -3.8 -7.5 -6.5 -4.5Z" fill="url(#purperPep)"/>
+              <path d="M-6.2 -4.5C-3.5 -7 2.5 -7 5.6 -5C3 -3.5 1.1 -4.4 -0.5 -5.6C-2.1 -4.4 -4 -3.5 -6.2 -4.5Z" fill="#1F8268"/>
+              <path d="M-0.4 -6.4C-0.2 -9.4 2 -11.2 5 -10.8" stroke="#1F8268" stroke-width="2.4" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <span class="brand-wordmark">Purper</span>
+          <span class="brand-edition">2.0</span>
+        </div>
+
+        <div class="v-rule"></div>
+
+        <button class="icon-btn active" id="btnToggleRail" title="折叠/展开卷宗架 (⌘B)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/>
+          </svg>
+        </button>
+
+        <div class="mode-segmented" role="tablist" aria-label="视图模式">
+          <button class="mode-btn active" data-scene="studio" id="sceneStudio">研读全览</button>
+          <button class="mode-btn" data-scene="focus" id="sceneFocus">专注双核</button>
+          <button class="mode-btn" data-scene="onboarding" id="sceneOnboarding">首屏空状态</button>
+        </div>
+      </div>
+
+      <!-- Unified Active Document Spine -->
+      <div class="spine-center">
+        <div class="active-volume-bar" id="activeVolumeSpine">
+          <span class="fmt-chip pdf" id="spineFmtChip">PDF</span>
+          <span class="volume-spine-title" id="spineDocTitle">field-study.pdf</span>
+          <span class="volume-spine-telemetry" id="spineDocMeta">6 页 · 18 切片 · BBox 原生坐标</span>
+          <span class="status-dot-pill" id="spineReadyBadge">已归源索引</span>
+        </div>
+
+        <select class="session-pill-select" id="sessionSelect" aria-label="切换研读会话">
+          <option value="s1">会话 #01 · 检索精度与基线核验</option>
+          <option value="s2">会话 #02 · 有效词过滤消融复盘</option>
+          <option value="new">+ 新建同卷独立追问...</option>
+        </select>
+
+        <div class="mobile-nav">
+          <button class="mode-btn" data-mpane="rail">卷宗</button>
+          <button class="mode-btn active" data-mpane="desk">追问</button>
+          <button class="mode-btn" data-mpane="stage">原卷</button>
+        </div>
+      </div>
+
+      <!-- Engine, Theme & Locale Controls -->
+      <div class="spine-right">
+        <button class="engine-pill" id="btnOpenDrawer" title="配置 18 家模型服务商或切换离线基线">
+          <span class="engine-led"></span>
+          <span id="activeModelLabel">DeepSeek-V3 · 严格归源</span>
+        </button>
+
+        <button class="icon-btn" id="btnTheme" title="切换暖宣纸感 / 暗夜墨紫主题">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <span id="themeText">暖宣</span>
+        </button>
+
+        <button class="icon-btn" id="btnLang" title="Switch Language 中 / EN">
+          <span id="langText">中 / EN</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         2A. ONBOARDING / EMPTY STATE SCENE (Toggled via Top Bar)
+         ====================================================================== -->
+    <section class="onboarding-canvas" id="onboardingView">
+      <div class="onboarding-card">
+        <div class="onboard-hero">
+          <span class="onboard-eyebrow">PURPLE PEPPER FOR DOCUMENTS · 多卷辛辣追问，字字原位归源</span>
+          <h1 class="onboard-title" id="onboardTitle">把每一句模型结论，钉回原卷的精确坐标</h1>
+          <p class="onboard-sub" id="onboardSub">
+            拒绝将多格式文献搅成无出处的纯文本摘要。Purper 2.0 为 PDF 保留跨缩放包围框（p.X）、为 Word 锚定结构化段落与二维表（¶Y）、为 Markdown 追踪源码行号（Lstart–end）。
+          </p>
+        </div>
+
+        <div class="onboard-drop-stage" id="onboardDropTrigger">
+          <div class="ingest-plus" style="width:38px;height:38px;border-radius:10px;font-size:20px;">+</div>
+          <div style="font-size:15.5px;font-weight:700;color:var(--ink-1);">拖拽本地文献至此，或点击载入研读工作台</div>
+          <div style="font-size:12.5px;color:var(--ink-3);">原生支持文字型 PDF（≤ 25 MB）、Word (.docx)、Markdown (.md) 与 TXT · 零密钥离线即可闭环验证</div>
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <span class="fmt-chip pdf">PDF · BBox [p.X]</span>
+            <span class="fmt-chip docx">DOCX · 段落/表 [¶Y]</span>
+            <span class="fmt-chip md">MD · 行区间 [L12-18]</span>
+            <span class="fmt-chip txt">TXT · 纯文本行号</span>
+          </div>
+        </div>
+
+        <div class="onboard-samples-grid">
+          <button class="sample-launch-card" onclick="openSampleFromOnboarding('pdf')">
+            <span class="fmt-chip pdf">样本 01 · PDF 坐标溯源</span>
+            <div style="font-weight:700;font-size:14px;">field-study.pdf</div>
+            <div style="font-size:12px;color:var(--ink-3);line-height:1.5;">核对同页并存的实验精确率（87%）与词法基线（74%），演示跨缩放包围框高亮。</div>
+          </button>
+          <button class="sample-launch-card" onclick="openSampleFromOnboarding('docx')">
+            <span class="fmt-chip docx">样本 02 · Word 结构化溯源</span>
+            <div style="font-weight:700;font-size:14px;">technical-brief.docx</div>
+            <div style="font-size:12px;color:var(--ink-3);line-height:1.5;">原生解析 OOXML 章节与二维基准评测表，一键定位至 ¶5 表格块。</div>
+          </button>
+          <button class="sample-launch-card" onclick="openSampleFromOnboarding('md')">
+            <span class="fmt-chip md">样本 03 · Markdown 行号溯源</span>
+            <div style="font-weight:700;font-size:14px;">experiment-notes.md</div>
+            <div style="font-size:12px;color:var(--ink-3);line-height:1.5;">源码级行号区间激光锁定（L09–L13），核查多格式召回耗时与 422 拒识边界。</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         2B. MAIN THREE-ZONE WORKBENCH
+         ====================================================================== -->
+    <main class="workbench" id="mainWorkbench" data-mobile="desk">
+      <!-- ZONE A: LEFT ARCHIVAL FOLIO RAIL -->
+      <aside class="folio-rail" id="folioRail">
+        <div class="rail-header">
+          <div class="rail-tabs">
+            <button class="rail-tab active" data-rtab="folio" id="tabFolio">
+              <span id="lblTabFolio">本场卷宗</span>
+              <span class="rail-count" id="folioCountBadge">3</span>
+            </button>
+            <button class="rail-tab" data-rtab="search" id="tabSearch">
+              <span id="lblTabSearch">四源检索</span>
+            </button>
+          </div>
+
+          <input type="file" id="hiddenFileInput" accept=".pdf,.docx,.md,.txt" hidden />
+          <div class="ingest-ticket" id="ingestTicket" role="button" tabindex="0">
+            <div class="ingest-row">
+              <span class="ingest-label">
+                <span class="ingest-plus">+</span>
+                <span id="lblIngestTitle">导入本地文献入卷</span>
+              </span>
+              <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">≤25MB</span>
+            </div>
+            <div class="ingest-sub">PDF · DOCX · MD · TXT 原生锚点解析</div>
+          </div>
+        </div>
+
+        <!-- TAB 1: FOLIO STACK + CITED ANCHORS MAP -->
+        <div class="rail-body" id="railPaneFolio">
+          <div>
+            <div class="shelf-group-label">
+              <span id="lblActiveVolumes">已就绪卷宗 · VOLUMES</span>
+              <span>3 / 8</span>
+            </div>
+            <div class="folio-stack" id="folioStack"></div>
+          </div>
+
+          <div>
+            <div class="shelf-group-label">
+              <span id="lblAnchorMap">卷内证据锚点 · ANCHORS</span>
+              <span id="anchorCountLabel">3 处命中</span>
+            </div>
+            <div class="anchor-index-list" id="anchorIndexList"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: 4-SOURCE ACADEMIC DISCOVERY -->
+        <div class="rail-body" id="railPaneSearch" style="display:none;">
+          <div class="search-box-wrap">
+            <div class="search-input-row">
+              <input class="clean-input" id="academicQueryInput" value="citation verification RAG" placeholder="标题、DOI、arXiv ID..." />
+              <button class="primary-mini-btn" id="btnRunSearch">检索</button>
+            </div>
+            <div class="source-health-grid">
+              <div class="source-chip"><span><i></i>OpenAlex</span><span class="ms">18ms</span></div>
+              <div class="source-chip"><span><i></i>Semantic</span><span class="ms">42ms</span></div>
+              <div class="source-chip"><span><i></i>arXiv</span><span class="ms">25ms</span></div>
+              <div class="source-chip"><span><i></i>Crossref</span><span class="ms">39ms</span></div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;" id="academicResultsList">
+            <div class="bib-card">
+              <div class="bib-venue"><span>arXiv · 2025</span><span>公开 PDF</span></div>
+              <div class="bib-title">Fine-Grained Bounding-Box Provenance for Scientific Document QA</div>
+              <div class="bib-authors">L. Chen, M. Alvarez, K. Sato · 48 Citations</div>
+              <div class="bib-actions">
+                <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">10.48550/arXiv.2504.0192</span>
+                <button class="import-btn" onclick="simulateImportPaper('Fine-Grained Bounding-Box Provenance')">一键入卷</button>
+              </div>
+            </div>
+            <div class="bib-card">
+              <div class="bib-venue"><span>OpenAlex · ACL 2025</span><span>公开 PDF</span></div>
+              <div class="bib-title">When Valid Page Citations Mask Numerical Hallucinations in RAG</div>
+              <div class="bib-authors">H. Zhao, R. Patel · 73 Citations</div>
+              <div class="bib-actions">
+                <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">10.18653/v1/2025.acl-long.84</span>
+                <button class="import-btn" onclick="simulateImportPaper('When Valid Page Citations Mask Hallucinations')">一键入卷</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Drag Splitter 1 -->
+      <div class="splitter splitter-left" id="splitterLeft" title="拖拽调整卷宗架宽度"></div>
+
+      <!-- ZONE B: CENTER FORENSIC INQUIRY DOSSIER -->
+      <section class="inquiry-desk">
+        <div class="dossier-scroll" id="dossierScroll">
+          <div class="dossier-measure">
+            <div class="dossier-masthead">
+              <span class="masthead-kicker" id="dossierKicker">原位证据追问案卷 · INQUIRY DOSSIER</span>
+              <span class="masthead-meta" id="dossierScopeMeta">单卷隔离检索 · 0.72 Vec + 0.28 Lex</span>
+            </div>
+
+            <div id="turnsContainer"></div>
+          </div>
+        </div>
+
+        <!-- Floating Command Composer Dock -->
+        <div class="composer-outer">
+          <div class="composer-dock">
+            <div class="prompt-suggestions" id="promptSuggestions"></div>
+
+            <div class="composer-box">
+              <textarea
+                class="composer-textarea"
+                id="composerInput"
+                rows="2"
+                placeholder="向当前卷宗发起追问（支持核对实验条件、表格数值或段落出处，按 Enter 发送）..."
+              ></textarea>
+
+              <div class="composer-footer">
+                <div class="composer-controls">
+                  <div class="depth-pills" id="depthSelector">
+                    <button class="depth-pill" data-depth="fast">快速 Fast</button>
+                    <button class="depth-pill active" data-depth="balanced">均衡 Balanced</button>
+                    <button class="depth-pill" data-depth="deep">深度 Deep</button>
+                  </div>
+
+                  <button class="guard-toggle on" id="btnStrictGuard" title="若输出缺少有效证据锚点或引用越界，自动发起修订或回退原文摘录">
+                    <span>✓ 严格引用校验</span>
+                  </button>
+                </div>
+
+                <button class="send-btn" id="btnSendAsk">
+                  <span id="lblSendBtn">追问归源</span>
+                  <span style="font-family:var(--font-mono);font-size:11px;opacity:0.85;">↵</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Drag Splitter 2 -->
+      <div class="splitter splitter-right" id="splitterRight" title="拖拽调整原卷检视台宽度"></div>
+
+      <!-- ZONE C: RIGHT IN-SITU SOURCE STAGE -->
+      <section class="source-stage">
+        <div class="stage-toolbar">
+          <div class="stage-tool-left">
+            <span class="stage-mode-label" id="stageModeLabel">PDF 原生画布 · BBox 图层</span>
+            <span class="locked-anchor-pill" id="lockedAnchorPill">⌖ p.2 已锁定</span>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="page-scrubber" id="pageScrubber" aria-label="页码与证据热力跳转"></div>
+
+            <div class="zoom-cluster">
+              <button class="icon-btn" id="btnZoomOut" title="缩小">−</button>
+              <span id="zoomReadout" style="min-width:38px;text-align:center;">100%</span>
+              <button class="icon-btn" id="btnZoomIn" title="放大">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-canvas-scroll" id="stageCanvasScroll"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       18-PROVIDER MODEL & PRIVACY GUARDRAIL DRAWER
+       ======================================================================== -->
+  <div class="drawer-backdrop" id="drawerBackdrop">
+    <aside class="settings-drawer" role="dialog" aria-label="模型与检索配置">
+      <div class="drawer-head">
+        <div>
+          <div style="font-weight:720;font-size:15px;">模型推理与零密钥离线回退</div>
+          <div style="font-size:11.5px;color:var(--ink-3);">支持 18 家云端/本地 Ollama 模板，随时退回确定性原文摘录</div>
+        </div>
+        <button class="icon-btn" id="btnCloseDrawer">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="security-banner">
+          <strong>会话内存隔离保护：</strong>API Key 默认仅驻留当前浏览器标签页内存，不写入 <code>localStorage</code>，刷新或关闭即销毁。
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">选择服务商模板（精选常用 / 共 18 家）</span>
+          <div class="provider-grid" id="providerGrid">
+            <button class="provider-tile active" data-prov="DeepSeek-V3">DeepSeek</button>
+            <button class="provider-tile" data-prov="GPT-4.1">OpenAI</button>
+            <button class="provider-tile" data-prov="Claude-3.7">Anthropic</button>
+            <button class="provider-tile" data-prov="Gemini-2.5-Pro">Gemini</button>
+            <button class="provider-tile" data-prov="Qwen-Max">通义千问</button>
+            <button class="provider-tile" data-prov="Ollama / Qwen2.5">Ollama 本地</button>
+            <button class="provider-tile" data-prov="SiliconFlow">SiliconFlow</button>
+            <button class="provider-tile" data-prov="OpenRouter">OpenRouter</button>
+            <button class="provider-tile" data-prov="离线词项哈希基线">零密钥离线</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Endpoint / Base URL</span>
+          <input class="clean-input" id="cfgEndpoint" value="https://api.deepseek.com/v1" />
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Model Identifier</span>
+          <input class="clean-input" id="cfgModelId" value="deepseek-chat" />
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Session API Key（仅内存驻留）</span>
+          <input class="clean-input" type="password" id="cfgApiKey" value="sk-purper-session-ephemeral-key" />
+        </div>
+
+        <div id="testResultBox" style="display:none;padding:9px 12px;border-radius:8px;font-size:12px;"></div>
+      </div>
+
+      <div class="drawer-foot">
+        <button class="icon-btn" id="btnResetOffline" style="border-color:var(--line-mid);">恢复离线摘录基线</button>
+        <div style="display:flex;gap:8px;">
+          <button class="icon-btn" id="btnTestConn" style="border-color:var(--purper-border);color:var(--purper);">连通性自检</button>
+          <button class="send-btn" id="btnSaveConfig">应用配置</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast-pill" id="toastPill">已定位至原卷锚点</div>
+
+  <script>
+    /* ========================================================================
+       AUTHENTIC MULTI-FORMAT CORPUS & PROVENANCE STATE (PDF / DOCX / MD)
+       ======================================================================== */
+    const CORPUS = {
+      pdf: {
+        id: "pdf",
+        fmt: "pdf",
+        fmtBadge: "PDF",
+        filename: "field-study.pdf",
+        title: "Orchard Microclimate & Hybrid Retrieval Field Study",
+        telemetry: "6 页 · 18 切片 · BBox 原生坐标",
+        stageLabel: "PDF 原生画布 · BBox 坐标图层",
+        pagesCount: 3,
+        citedUnits: [2, 3],
+        defaultAnchor: "pdf-c1",
+        suggestions: [
+          "What was the retrieval precision vs. lexical baseline?",
+          "开启有效词过滤后，金标页命中率与误拒数有何权衡？",
+          "纯图片扫描件 PDF 入库时系统如何处理？"
+        ],
+        anchors: [
+          { id: "pdf-c1", tag: "p.2", unit: 2, coords: "BBOX [72, 184, 512, 268]", score: 0.892, summary: "实验精确率 87% vs 词法基线 74%" },
+          { id: "pdf-c2", tag: "p.2 · 表1", unit: 2, coords: "BBOX [72, 302, 512, 438]", score: 0.834, summary: "有效词过滤：金标命中升至 66.67%" },
+          { id: "pdf-c3", tag: "p.3", unit: 3, coords: "BBOX [72, 210, 512, 295]", score: 0.761, summary: "无文字扫描件返回 HTTP 422 边界" }
+        ],
+        turns: [
+          {
+            qIndex: "Q·01",
+            question: "What was the retrieval precision, and how does it compare with the lexical baseline?",
+            steps: ["有效词过滤", "混合召回 (0.72 Vec + 0.28 Lex)", "严格页码与块 ID 核验"],
+            confidence: "证据覆盖 100%",
+            metrics: [
+              { type: "primary", label: "混合重排实验精确率", num: "87.0%", cond: "Held-out orchard logs · Top-5 passages reranked", anchorId: "pdf-c1", tag: "p.2" },
+              { type: "baseline", label: "纯词法基线 (Lexical Baseline)", num: "74.0%", cond: "同测试集无向量重排对照条件 (+13.0 pct 增益)", anchorId: "pdf-c1", tag: "p.2" }
+            ],
+            paragraphs: [
+              "在留出果园日志测试集（held-out orchard logs）上，混合检索结合每次查询选取 5 个候选片段的重排器，取得了 <strong>87%</strong> 的检索精确率；同页紧邻对照实验表明，纯词法基线（lexical baseline）精确率为 <strong>74%</strong> <button class='cite-capsule active' data-cite='pdf-c1'>⌖ p.2</button>。",
+              "进一步开启离线<strong>有效词过滤</strong>消融后，返回卡片指向金标页的比例由 <code>14/57 (24.56%)</code> 提升至 <code>12/18 (66.67%)</code>，无答案题正确拒答由 <code>1/5</code> 升至 <code>3/5</code>，工程代价是有答案改写题误拒从 1 题增至 3 题 <button class='cite-capsule' data-cite='pdf-c2'>⌖ p.2 · 表1</button>。"
+            ],
+            evidences: [
+              {
+                id: "pdf-c1",
+                badge: "Page 02 · §2.1",
+                coords: "chunk_04 · bbox [0.12, 0.24, 0.88, 0.39]",
+                score: 0.892,
+                quote: "ORCHARD STUDY / 02 — Retrieval quality: <mark>Retrieval precision was 87 percent</mark> on the held-out orchard logs. The reranker selected five passages per query. <mark>The lexical baseline reached 74 percent</mark>."
+              },
+              {
+                id: "pdf-c2",
+                badge: "Page 02 · Table 1",
+                coords: "chunk_05 · bbox [0.12, 0.44, 0.88, 0.68]",
+                score: 0.834,
+                quote: "Table 1 (Offline Content-Term Filter Ablation): Enabling content-term filtering reduced noisy cards from 57 to 18, lifting <mark>gold-page card precision from 24.56% (14/57) to 66.67% (12/18)</mark>."
+              }
+            ]
+          }
+        ],
+        pagesHtml: [
+          {
+            pageNo: 1,
+            head: "ORCHARD MICROCLIMATE & HYBRID RETRIEVAL · SYNTHETIC CORPUS",
+            body: `
+              <div class="pdf-h1">Grounded Evidence Retrieval on Multi-Page Field Study Logs</div>
+              <div class="pdf-authors">Purper Synthetic Benchmark Suite · Reproducible Offline Evaluation Material</div>
+              <div class="pdf-h2">1. Corpus Design & Coordinate Indexing</div>
+              <p class="pdf-p">When researchers verify quantitative claims in scientific PDFs, two distinct metrics frequently coexist on the same page—such as a proposed hybrid model versus a lexical baseline. Page-level retrieval without bounding-box localization forces manual visual scanning and risks swapping experimental conditions.</p>
+              <p class="pdf-p">During ingestion, PyMuPDF extracts text blocks alongside normalized page coordinates, enabling deterministic cross-zoom bounding-box highlighting in PDF.js without re-downloading local files.</p>
+            `
+          },
+          {
+            pageNo: 2,
+            head: "ORCHARD STUDY / 02 · RETRIEVAL QUALITY & ABLATION",
+            body: `
+              <div class="pdf-h2">2.1 Held-Out Orchard Log Precision</div>
+              <div class="bbox-region highlighted" id="stage-pdf-c1" onclick="activateAnchor('pdf-c1')">
+                <span class="bbox-callout-tag">⌖ EVIDENCE #1 · p.2 · 0.892</span>
+                <p class="pdf-p" style="margin-bottom:0;"><strong>Retrieval quality.</strong> Retrieval precision was <strong>87 percent</strong> on the held-out orchard logs. The reranker selected five passages per query. The lexical baseline reached <strong>74 percent</strong> under identical query normalization.</p>
+              </div>
+              <div class="pdf-h2">2.2 Content-Term Filtering Ablation (20-Question Suite)</div>
+              <div class="bbox-region" id="stage-pdf-c2" onclick="activateAnchor('pdf-c2')">
+                <span class="bbox-callout-tag">⌖ EVIDENCE #2 · p.2 表1 · 0.834</span>
+                <table class="pdf-table">
+                  <thead>
+                    <tr><th>离线评测口径 (Fast + Strict Guard)</th><th>关闭有效词过滤</th><th>开启有效词过滤</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>返回卡片命中金标页比例</td><td class="num">14 / 57 (24.56%)</td><td class="num"><strong>12 / 18 (66.67%)</strong></td></tr>
+                    <tr><td>无答案题正确拒答数</td><td class="num">1 / 5</td><td class="num"><strong>3 / 5</strong></td></tr>
+                    <tr><td>有答案改写题误拒数</td><td class="num">1 / 15</td><td class="num">3 / 15</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            `
+          },
+          {
+            pageNo: 3,
+            head: "ORCHARD STUDY / 03 · VERIFICATION & BOUNDARIES",
+            body: `
+              <div class="pdf-h2">3. Citation Verification & Non-OCR Boundary</div>
+              <p class="pdf-p">The citation verifier confirms that every cited page or chunk identifier belongs to the retrieved evidence pack; out-of-bounds references trigger one automatic revision pass before falling back to extractive snippets.</p>
+              <div class="bbox-region" id="stage-pdf-c3" onclick="activateAnchor('pdf-c3')">
+                <span class="bbox-callout-tag">⌖ EVIDENCE #3 · p.3 · 0.761</span>
+                <p class="pdf-p" style="margin-bottom:0;"><strong>Known input boundary.</strong> Scanned image-only PDFs without selectable character streams are explicitly rejected at ingestion with <code>HTTP 422 Unprocessable Entity</code> rather than indexing empty pages.</p>
+              </div>
+            `
+          }
+        ]
+      },
+
+      docx: {
+        id: "docx",
+        fmt: "docx",
+        fmtBadge: "DOCX",
+        filename: "technical-brief.docx",
+        title: "Purper 2.0 OOXML Structural Provenance & Table Spec",
+        telemetry: "7 段落块 · 1 二维表 · ¶ 块号锚点",
+        stageLabel: "Word OOXML 结构视图 · 段落与表格锚点",
+        pagesCount: 7,
+        citedUnits: [3, 5],
+        defaultAnchor: "docx-c1",
+        suggestions: [
+          "Word 文档的段落召回率与解析中位耗时是多少？",
+          "对比四种文档格式各自的原生定位锚点机制",
+          "会话切换失败时如何防止后续追问发错目标？"
+        ],
+        anchors: [
+          { id: "docx-c1", tag: "¶5 · 表", unit: 5, coords: "OOXML Table Block #05", score: 0.918, summary: "四格式原生锚点与 91% 召回 / 42ms 基准表" },
+          { id: "docx-c2", tag: "¶3", unit: 3, coords: "OOXML Paragraph #03", score: 0.845, summary: "拒绝展平纯文本，保留章节层级与二维表格" }
+        ],
+        turns: [
+          {
+            qIndex: "Q·01",
+            question: "Word (.docx) 格式在 Purper 2.0 中如何保留表格出处？解析性能与召回率如何？",
+            steps: ["OOXML 结构块检索", "表格行列完整性保留", "段落锚点校验 (¶3, ¶5)"],
+            confidence: "结构化归源 ✓",
+            metrics: [
+              { type: "primary", label: "DOCX 段落与表格召回率", num: "91.0%", cond: "保留 OOXML 标题层级与二维表格结构", anchorId: "docx-c1", tag: "¶5" },
+              { type: "baseline", label: "单卷解析中位耗时", num: "42 ms", cond: "本地零外部服务依赖确定性解析", anchorId: "docx-c1", tag: "¶5" }
+            ],
+            paragraphs: [
+              "Purper 2.0 拒绝将 <code>.docx</code> 粗暴拼接为丢失结构的纯文本，而是直接解析 OOXML 文档树中的章节标题、自然段落与二维表格，为每个逻辑块分配稳定块号锚点 <button class='cite-capsule' data-cite='docx-c2'>⌖ ¶3</button>。",
+              "根据基准测试表，Word 段落与二维表溯源实现了 <strong>91%</strong> 的召回率，解析中位耗时仅 <strong>42 ms</strong>，点击回答胶囊即可在右侧结构化阅读器中整表高亮核查 <button class='cite-capsule active' data-cite='docx-c1'>⌖ ¶5 · 表</button>。"
+            ],
+            evidences: [
+              {
+                id: "docx-c1",
+                badge: "Block ¶5 · 2D Table",
+                coords: "ooxml_block: 5..5 · section: 2. Benchmark",
+                score: 0.918,
+                quote: "Benchmark Matrix (¶5): <mark>DOCX OOXML paragraph & 2D table provenance — 91% recall, 42 ms median parse latency</mark>, anchored via [¶k] block identifiers."
+              },
+              {
+                id: "docx-c2",
+                badge: "Block ¶3 · Architecture",
+                coords: "ooxml_block: 3..3 · section: 1. Design",
+                score: 0.845,
+                quote: "Unlike naive text extractors that flatten tables into ambiguous whitespace, <mark>Purper preserves native 2D cell topology and section hierarchy</mark>."
+              }
+            ]
+          }
+        ],
+        blocks: [
+          { idx: 1, type: "h1", text: "Purper 2.0 Multi-Format Structural Provenance Specification" },
+          { idx: 2, type: "h2", text: "1. Native OOXML Block & Table Preservation" },
+          { idx: 3, id: "docx-c2", type: "p", text: "Unlike naive text extractors that flatten Word tables into ambiguous whitespace-delimited strings, Purper parses OOXML headings, paragraphs, and 2D tables directly—assigning deterministic pilcrow anchors (¶1..¶N) for one-click verification." },
+          { idx: 4, type: "h2", text: "2. Multi-Format Provenance Benchmark Matrix" },
+          {
+            idx: 5,
+            id: "docx-c1",
+            type: "table",
+            rows: [
+              ["文档格式", "原生锚点协议", "核心解析管线", "实测指标 / 耗时"],
+              ["PDF (.pdf)", "[p.X] + BBox 坐标框", "PyMuPDF + PDF.js v6", "87% 精确率 · 跨缩放适宽"],
+              ["Word (.docx)", "[¶Y] 结构段落/表格块", "OOXML 章节+二维表解析", "91% 召回率 · 42 ms 中位耗时"],
+              ["Markdown (.md)", "[Lstart-end] 源码行区间", "行级分段与标题追踪", "未核实断言降至 2.4%"]
+            ]
+          },
+          { idx: 6, type: "h2", text: "3. Asynchronous Session Commit Invariant" },
+          { idx: 7, type: "p", text: "History loading maintains monotonic request sequence numbers. Message history and active send target commit atomically upon response arrival, ensuring failed switches never misroute follow-up turns." }
+        ]
+      },
+
+      md: {
+        id: "md",
+        fmt: "md",
+        fmtBadge: "MD",
+        filename: "experiment-notes.md",
+        title: "Purper Synthetic Experiment Notes & Line-Span Log",
+        telemetry: "18 行源码 · 3 章节 · L 行号区间锚点",
+        stageLabel: "Markdown 源码检视图 · 精确行号追踪",
+        pagesCount: 3,
+        citedUnits: [2, 3],
+        defaultAnchor: "md-c1",
+        suggestions: [
+          "Markdown 行号溯源将未核实断言比例降低到了多少？",
+          "总结离线评测协议的三个核心指标结论",
+          "扫描版无文字 Word 或 PDF 会返回什么状态码？"
+        ],
+        anchors: [
+          { id: "md-c1", tag: "L09–12", unit: 2, coords: "Lines 09..12 · §2 Summary", score: 0.931, summary: "50 份实验笔记未核实断言降至 2.4%" },
+          { id: "md-c2", tag: "L15–17", unit: 3, coords: "Lines 15..17 · §3 Boundaries", score: 0.812, summary: "纯图像 PDF/Word 返回 HTTP 422 需预置 OCR" }
+        ],
+        turns: [
+          {
+            qIndex: "Q·01",
+            question: "在实验记录 experiment-notes.md 中，行号级溯源对降低未核实断言有什么效果？能力边界是什么？",
+            steps: ["源码行区间切片", "确定性词项哈希召回", "行号跨度边界核验"],
+            confidence: "源码行级锁定 ✓",
+            metrics: [
+              { type: "primary", label: "未核实断言比例 (Unverified Claims)", num: "2.4%", cond: "跨 50 份实验记录本启用 Markdown 行区间溯源后", anchorId: "md-c1", tag: "L09–12" },
+              { type: "baseline", label: "无文字扫描件拒识状态码", num: "HTTP 422", cond: "纯图像 PDF / Word 明确提示需先行 OCR 预处理", anchorId: "md-c2", tag: "L15–17" }
+            ],
+            paragraphs: [
+              "实验记录第 2 节指出：启用 Markdown 源码行区间溯源后，在 50 份实验室笔记评测集中，未获原文支撑的断言比例被压降至 <strong>2.4%</strong>（同期 PDF 包围框精确率 87%，Word 段落与表格召回率 91%）<button class='cite-capsule active' data-cite='md-c1'>⌖ L09–12</button>。",
+              "第 3 节明确声明了当前能力边界：不含可选中文本流的纯图片扫描 PDF 与图片型 Word 文档在入库阶段直接返回 <code>HTTP 422</code>，需经过外部 OCR 预处理后再行索引 <button class='cite-capsule' data-cite='md-c2'>⌖ L15–17</button>。"
+            ],
+            evidences: [
+              {
+                id: "md-c1",
+                badge: "Lines L09–L12",
+                coords: "text_lines: 9..12 · §2 Recall & Verification",
+                score: 0.931,
+                quote: "- PDF bounding-box provenance achieved 87 percent precision.<br>- Word (.docx) provenance achieved 91 percent recall (42 ms).<br>- <mark>Markdown line-range provenance reduced unverified claims to 2.4 percent across 50 lab notebooks.</mark>"
+              },
+              {
+                id: "md-c2",
+                badge: "Lines L15–L17",
+                coords: "text_lines: 15..17 · §3 Known Boundaries",
+                score: 0.812,
+                quote: "<mark>Scanned image-only PDFs and image-only Word files without selectable text return HTTP 422</mark> and require OCR preprocessing before indexing."
+              }
+            ]
+          }
+        ],
+        lines: [
+          { ln: 1, html: "<span class='tok-h'># Purper Synthetic Experiment Notes</span>" },
+          { ln: 2, html: "<span class='tok-meta'>&gt; Corpus ID: purper-lab-2026 · Mode: Offline Deterministic Hash + Strict Guard</span>" },
+          { ln: 3, html: "" },
+          { ln: 4, html: "<span class='tok-h'>## 1. Grounded Evaluation Protocol</span>" },
+          { ln: 5, html: "All multi-format parsers were evaluated offline using deterministic lexical-hash" },
+          { ln: 6, html: "retrieval and strict native citation verification (0.72 cosine + 0.28 trigram)." },
+          { ln: 7, html: "" },
+          { ln: 8, html: "<span class='tok-h'>## 2. Multi-Format Recall &amp; Verification Summary</span>" },
+          { ln: 9, range: "md-c1", html: "- <span class='tok-kw'>PDF bounding-box provenance</span> achieved 87 percent precision on held-out orchard logs." },
+          { ln: 10, range: "md-c1", html: "- <span class='tok-kw'>Word (.docx) paragraph and table provenance</span> achieved 91 percent recall with 42 ms median parse time." },
+          { ln: 11, range: "md-c1", html: "- <span class='tok-kw'>Markdown line-range provenance</span> reduced unverified claims to 2.4 percent across 50 lab notebooks." },
+          { ln: 12, range: "md-c1", html: "- Strict citation guard automatically triggers 1 revision pass on out-of-range locators." },
+          { ln: 13, html: "" },
+          { ln: 14, html: "<span class='tok-h'>## 3. Known Boundaries</span>" },
+          { ln: 15, range: "md-c2", html: "Scanned image-only PDFs and image-only Word files without selectable text" },
+          { ln: 16, range: "md-c2", html: "return <span class='tok-kw'>HTTP 422 Unprocessable Entity</span> and require OCR preprocessing" },
+          { ln: 17, range: "md-c2", html: "before indexing into PostgreSQL + pgvector or in-memory storage." },
+          { ln: 18, html: "" }
+        ]
+      }
+    };
+
+    /* ========================================================================
+       STATE & RENDER ENGINE
+       ======================================================================== */
+    let state = {
+      docId: "pdf",
+      activeAnchor: "pdf-c1",
+      zoom: 100,
+      strictGuard: true,
+      depth: "balanced",
+      modelName: "DeepSeek-V3",
+      theme: "vellum",
+      locale: "zh",
+      railOpen: true,
+      scene: "studio"
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toastPill");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function renderAll() {
+      const doc = CORPUS[state.docId];
+
+      // 1. Update Top Spine
+      const chip = document.getElementById("spineFmtChip");
+      chip.className = `fmt-chip ${doc.fmt}`;
+      chip.textContent = doc.fmtBadge;
+      document.getElementById("spineDocTitle").textContent = doc.filename;
+      document.getElementById("spineDocMeta").textContent = doc.telemetry;
+      document.getElementById("activeModelLabel").textContent =
+        `${state.modelName} · ${state.strictGuard ? (state.locale === "zh" ? "严格归源" : "Strict") : "宽松"}`;
+
+      // 2. Render Left Folio Stack
+      const stack = document.getElementById("folioStack");
+      stack.innerHTML = Object.values(CORPUS).map((item) => `
+        <button class="folio-card ${item.id === state.docId ? "active" : ""}" data-fmt="${item.fmt}" onclick="selectDocument('${item.id}')">
+          <div class="folio-top">
+            <span class="fmt-chip ${item.fmt}">${item.fmtBadge}</span>
+            <span class="folio-filename">${item.filename}</span>
+          </div>
+          <div class="folio-title">${item.title}</div>
+          <div class="folio-meta">
+            <span>${item.telemetry.split("·").slice(0, 2).join("·")}</span>
+            <span style="color:var(--calyx);font-weight:600;">● 就绪</span>
+          </div>
+        </button>
+      `).join("");
+
+      // 3. Render Cited Anchors Map
+      document.getElementById("anchorCountLabel").textContent = `${doc.anchors.length} 处命中`;
+      document.getElementById("anchorIndexList").innerHTML = doc.anchors.map((a) => `
+        <button class="anchor-index-item ${state.activeAnchor === a.id ? "active" : ""}" onclick="activateAnchor('${a.id}')">
+          <span class="anchor-tag">${a.tag}</span>
+          <span class="anchor-summary">${a.summary}</span>
+          <span class="anchor-score">${a.score.toFixed(2)}</span>
+        </button>
+      `).join("");
+
+      // 4. Render Center Dossier Turns
+      renderTurns(doc);
+
+      // 5. Render Quick Suggestions
+      document.getElementById("promptSuggestions").innerHTML = doc.suggestions.map((s) =>
+        `<button class="prompt-chip" onclick="submitCustomQuestion(${JSON.stringify(s).replace(/"/g, '&quot;')})">${s}</button>`
+      ).join("");
+
+      // 6. Render Right Source Stage & Toolbar
+      document.getElementById("stageModeLabel").textContent = doc.stageLabel;
+      const currentAnchorObj = doc.anchors.find((a) => a.id === state.activeAnchor) || doc.anchors[0];
+      document.getElementById("lockedAnchorPill").textContent =
+        currentAnchorObj ? `⌖ ${currentAnchorObj.tag} 已锁定` : "未锁定锚点";
+
+      renderScrubber(doc, currentAnchorObj);
+      renderStageDocument(doc);
+    }
+
+    function renderTurns(doc) {
+      const container = document.getElementById("turnsContainer");
+      container.innerHTML = doc.turns.map((turn) => `
+        <article class="inquiry-turn">
+          <div class="turn-question-block">
+            <div class="turn-q-left">
+              <span class="turn-q-index">${turn.qIndex}</span>
+              <h2 class="turn-q-text">${turn.question}</h2>
+            </div>
+          </div>
+
+          <div class="trace-ribbon">
+            <div class="trace-steps">
+              ${turn.steps.map((st, idx) => `
+                ${idx > 0 ? '<span class="trace-sep">→</span>' : ""}
+                <span class="trace-step">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  ${st}
+                </span>
+              `).join("")}
+            </div>
+            <div class="trace-badges">
+              <span class="confidence-seal">${turn.confidence}</span>
+              <span style="color:var(--ink-3);">${state.modelName}</span>
+            </div>
+          </div>
+
+          ${turn.metrics ? `
+            <div class="metric-contrast-grid">
+              ${turn.metrics.map((m) => `
+                <div class="metric-tile ${m.type}" onclick="activateAnchor('${m.anchorId}')" style="cursor:pointer;">
+                  <div class="metric-kicker">
+                    <span>${m.label}</span>
+                    <span class="cite-capsule ${state.activeAnchor === m.anchorId ? 'active' : ''}" data-cite="${m.anchorId}">⌖ ${m.tag}</span>
+                  </div>
+                  <div class="metric-num">${m.num}</div>
+                  <div class="metric-cond">${m.cond}</div>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+
+          <div class="answer-prose">
+            ${turn.paragraphs.map((p) => `<p>${p}</p>`).join("")}
+          </div>
+
+          <div class="provenance-section">
+            <div class="provenance-heading">
+              <span>原位证据切片 · VERBATIM PROVENANCE (${turn.evidences.length})</span>
+              <span>点击卡片联动右侧原卷高亮</span>
+            </div>
+            <div class="evidence-ledger">
+              ${turn.evidences.map((ev) => `
+                <button class="evidence-card ${state.activeAnchor === ev.id ? "active" : ""}" onclick="activateAnchor('${ev.id}')">
+                  <div class="evidence-meta-bar">
+                    <span class="evidence-locus">
+                      <span class="evidence-locus-badge">⌖ ${ev.badge}</span>
+                      <span class="evidence-coords">${ev.coords}</span>
+                    </span>
+                    <span class="score-meter">
+                      <span>相关度 ${ev.score.toFixed(3)}</span>
+                      <span class="score-bar"><i style="width:${Math.round(ev.score * 100)}%"></i></span>
+                    </span>
+                  </div>
+                  <div class="evidence-quote">${ev.quote}</div>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        </article>
+      `).join("");
+
+      // Bind inline capsules
+      container.querySelectorAll(".cite-capsule[data-cite]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-cite") === state.activeAnchor);
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          activateAnchor(btn.getAttribute("data-cite"));
+        });
+      });
+    }
+
+    function renderScrubber(doc, currentAnchorObj) {
+      const scrubber = document.getElementById("pageScrubber");
+      const activeUnit = currentAnchorObj ? currentAnchorObj.unit : 1;
+      const prefix = doc.fmt === "pdf" ? "P" : doc.fmt === "docx" ? "¶" : "§";
+      let html = "";
+      for (let i = 1; i <= doc.pagesCount; i++) {
+        const hasCite = doc.citedUnits.includes(i);
+        html += `<button class="scrubber-page ${i === activeUnit ? "active" : ""} ${hasCite ? "has-cite" : ""}" onclick="jumpToUnit(${i})" title="跳转至 ${prefix}${i}${hasCite ? ' (含引用证据)' : ''}">${prefix}${i}</button>`;
+      }
+      scrubber.innerHTML = html;
+    }
+
+    function renderStageDocument(doc) {
+      const stage = document.getElementById("stageCanvasScroll");
+      const scaleStyle = `transform: scale(${state.zoom / 100});`;
+
+      if (doc.fmt === "pdf") {
+        stage.innerHTML = doc.pagesHtml.map((p) => `
+          <div class="pdf-sheet" id="pdf-page-${p.pageNo}" style="${scaleStyle}">
+            <div class="pdf-margin-ruler">
+              <span>y:0.1</span><span>y:0.3</span><span>y:0.5</span><span>y:0.7</span><span>y:0.9</span>
+            </div>
+            <div class="pdf-running-head">
+              <span>${p.head}</span>
+              <span>PAGE 0${p.pageNo} / 0${doc.pagesCount}</span>
+            </div>
+            <div class="pdf-typography">${p.body}</div>
+            <div class="pdf-running-foot">
+              <span>Purper 2.0 Native PyMuPDF + PDF.js Layer</span>
+              <span>p.${p.pageNo}</span>
+            </div>
+          </div>
+        `).join("");
+      } else if (doc.fmt === "docx") {
+        stage.innerHTML = `
+          <div class="docx-sheet" style="${scaleStyle}">
+            ${doc.blocks.map((b) => {
+              const isHi = b.id && b.id === state.activeAnchor;
+              let inner = "";
+              if (b.type === "h1") inner = `<div class="pdf-h1" style="font-family:var(--font-sans);">${b.text}</div>`;
+              else if (b.type === "h2") inner = `<div class="pdf-h2" style="margin:6px 0 2px;">${b.text}</div>`;
+              else if (b.type === "table") {
+                inner = `<table class="pdf-table">
+                  <thead><tr>${b.rows[0].map((c) => `<th>${c}</th>`).join("")}</tr></thead>
+                  <tbody>${b.rows.slice(1).map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>
+                </table>`;
+              } else {
+                inner = `<p style="font-size:13.8px;line-height:1.72;color:var(--ink-1);">${b.text}</p>`;
+              }
+              return `
+                <div class="docx-block ${isHi ? "highlighted" : ""}" id="unit-${b.idx}" ${b.id ? `data-stage-anchor="${b.id}" onclick="activateAnchor('${b.id}')"` : ""}>
+                  <span class="docx-pilcrow">¶${b.idx}</span>
+                  ${inner}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else {
+        stage.innerHTML = `
+          <div class="md-code-sheet" style="${scaleStyle}">
+            <div class="md-sheet-head">
+              <span>examples/papers/${doc.filename}</span>
+              <span>UTF-8 · Line-Range Provenance AST</span>
+            </div>
+            <div class="md-lines">
+              ${doc.lines.map((l) => `
+                <div class="md-line ${l.range && l.range === state.activeAnchor ? "highlighted" : ""}"
+                     ${l.range ? `data-stage-anchor="${l.range}" onclick="activateAnchor('${l.range}')"` : ""}>
+                  <span class="md-ln">${String(l.ln).padStart(2, "0")}</span>
+                  <span class="md-code">${l.html || " "}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      syncStageHighlight(false);
+    }
+
+    function syncStageHighlight(scrollIntoView = true) {
+      const stage = document.getElementById("stageCanvasScroll");
+      stage.querySelectorAll(".bbox-region").forEach((el) => {
+        const hit = el.id === `stage-${state.activeAnchor}`;
+        el.classList.toggle("highlighted", hit);
+        if (hit && scrollIntoView) {
+          el.classList.remove("pulse");
+          void el.offsetWidth;
+          el.classList.add("pulse");
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+
+      stage.querySelectorAll("[data-stage-anchor]").forEach((el) => {
+        const hit = el.getAttribute("data-stage-anchor") === state.activeAnchor;
+        el.classList.toggle("highlighted", hit);
+      });
+
+      if (scrollIntoView && state.docId !== "pdf") {
+        const firstHit = stage.querySelector(`[data-stage-anchor="${state.activeAnchor}"]`);
+        if (firstHit) firstHit.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    window.selectDocument = function(docId) {
+      state.docId = docId;
+      state.activeAnchor = CORPUS[docId].defaultAnchor;
+      renderAll();
+      syncStageHighlight(true);
+      showToast(`已切换卷宗：${CORPUS[docId].filename}`);
+    };
+
+    window.activateAnchor = function(anchorId) {
+      state.activeAnchor = anchorId;
+      const doc = CORPUS[state.docId];
+      const found = doc.anchors.find((a) => a.id === anchorId);
+      renderAll();
+      syncStageHighlight(true);
+      if (window.innerWidth <= 1080) {
+        document.getElementById("mainWorkbench").setAttribute("data-mobile", "stage");
+      }
+      if (found) showToast(`已原位锁定：${doc.filename} · ${found.tag}`);
+    };
+
+    window.jumpToUnit = function(unitNo) {
+      const doc = CORPUS[state.docId];
+      const matchingAnchor = doc.anchors.find((a) => a.unit === unitNo);
+      if (matchingAnchor) {
+        activateAnchor(matchingAnchor.id);
+        return;
+      }
+      const pdfPage = document.getElementById(`pdf-page-${unitNo}`);
+      const docxUnit = document.getElementById(`unit-${unitNo}`);
+      if (pdfPage) pdfPage.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (docxUnit) docxUnit.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    window.openSampleFromOnboarding = function(docId) {
+      setScene("studio");
+      selectDocument(docId);
+    };
+
+    window.simulateImportPaper = function(title) {
+      showToast(`已从开放文献源导入并建立原生锚点：${title.slice(0, 26)}...`);
+      document.getElementById("tabFolio").click();
+    };
+
+    /* Live Interactive Follow-Up Ask Simulation */
+    window.submitCustomQuestion = function(presetText) {
+      const input = document.getElementById("composerInput");
+      const q = (presetText || input.value).trim();
+      if (!q) return;
+      input.value = "";
+
+      const doc = CORPUS[state.docId];
+      const targetAnchor = doc.anchors[doc.anchors.length - 1] || doc.anchors[0];
+      const turnNo = String(doc.turns.length + 1).padStart(2, "0");
+
+      doc.turns.push({
+        qIndex: `Q·${turnNo}`,
+        question: q,
+        steps: [
+          `检索档位 (${state.depth.toUpperCase()})`,
+          "混合向量+三元组重排",
+          state.strictGuard ? "严格引用存在性校验通过" : "快速生成完成"
+        ],
+        confidence: "原位归源已核验",
+        paragraphs: [
+          `针对追问<strong>「${q.replace(/</g, "&lt;")}」</strong>，系统在当前卷宗 <code>${doc.filename}</code> 内完成单卷隔离检索：核心证据位于锚点 <button class='cite-capsule active' data-cite='${targetAnchor.id}'>⌖ ${targetAnchor.tag}</button>（${targetAnchor.summary}）。`,
+          `右侧原卷检视台已同步滚动并高亮对应坐标区 <code>${targetAnchor.coords}</code>，请直接核对原文上下文条件。`
+        ],
+        evidences: [
+          {
+            id: targetAnchor.id,
+            badge: `${targetAnchor.tag} · Verified`,
+            coords: targetAnchor.coords,
+            score: targetAnchor.score,
+            quote: `Grounded span locked in <mark>${doc.filename} (${targetAnchor.tag})</mark>: ${targetAnchor.summary}. Click to flash the native bounding region.`
+          }
+        ]
+      });
+
+      state.activeAnchor = targetAnchor.id;
+      renderAll();
+      const scrollEl = document.getElementById("dossierScroll");
+      scrollEl.scrollTo({ top: scrollEl.scrollHeight, behavior: "smooth" });
+      syncStageHighlight(true);
+    };
+
+    /* Scene Switching (Studio / Focus Split / Onboarding Empty State) */
+    function setScene(scene) {
+      state.scene = scene;
+      document.querySelectorAll(".mode-btn[data-scene]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-scene") === scene);
+      });
+      const wb = document.getElementById("mainWorkbench");
+      const ob = document.getElementById("onboardingView");
+      const railBtn = document.getElementById("btnToggleRail");
+      const volSpine = document.getElementById("activeVolumeSpine");
+      const sessSel = document.getElementById("sessionSelect");
+
+      if (scene === "onboarding") {
+        wb.style.display = "none";
+        ob.classList.add("visible");
+        volSpine.style.display = "none";
+        sessSel.style.display = "none";
+      } else {
+        ob.classList.remove("visible");
+        wb.style.display = "grid";
+        volSpine.style.display = "inline-flex";
+        sessSel.style.display = "";
+        const collapse = scene === "focus";
+        state.railOpen = !collapse;
+        wb.classList.toggle("rail-collapsed", collapse);
+        railBtn.classList.toggle("active", !collapse);
+      }
+    }
+
+    /* Bind UI Controls */
+    document.querySelectorAll(".mode-btn[data-scene]").forEach((btn) => {
+      btn.addEventListener("click", () => setScene(btn.getAttribute("data-scene")));
+    });
+
+    document.getElementById("btnToggleRail").addEventListener("click", () => {
+      if (state.scene === "onboarding") setScene("studio");
+      state.railOpen = !state.railOpen;
+      document.getElementById("mainWorkbench").classList.toggle("rail-collapsed", !state.railOpen);
+      document.getElementById("btnToggleRail").classList.toggle("active", state.railOpen);
+    });
+
+    // Rail Tabs
+    document.querySelectorAll(".rail-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const target = tab.getAttribute("data-rtab");
+        document.querySelectorAll(".rail-tab").forEach((t) => t.classList.toggle("active", t === tab));
+        document.getElementById("railPaneFolio").style.display = target === "folio" ? "flex" : "none";
+        document.getElementById("railPaneSearch").style.display = target === "search" ? "flex" : "none";
+      });
+    });
+
+    // Mobile Tabs
+    document.querySelectorAll(".mobile-nav .mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mobile-nav .mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.getElementById("mainWorkbench").setAttribute("data-mobile", btn.getAttribute("data-mpane"));
+      });
+    });
+
+    // File Ingest Simulation
+    const fileInput = document.getElementById("hiddenFileInput");
+    document.getElementById("ingestTicket").addEventListener("click", () => fileInput.click());
+    document.getElementById("onboardDropTrigger").addEventListener("click", () => openSampleFromOnboarding("pdf"));
+    fileInput.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const ext = (f.name.split(".").pop() || "").toLowerCase();
+      const targetId = ext === "docx" ? "docx" : (ext === "md" || ext === "txt") ? "md" : "pdf";
+      CORPUS[targetId].filename = f.name;
+      selectDocument(targetId);
+      showToast(`已完成本地解析与分块入卷：${f.name}`);
+    });
+
+    // Composer Controls
+    document.getElementById("btnSendAsk").addEventListener("click", () => submitCustomQuestion());
+    document.getElementById("composerInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        submitCustomQuestion();
+      }
+    });
+    document.querySelectorAll(".depth-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.depth = btn.getAttribute("data-depth");
+        document.querySelectorAll(".depth-pill").forEach((b) => b.classList.toggle("active", b === btn));
+      });
+    });
+    document.getElementById("btnStrictGuard").addEventListener("click", (e) => {
+      state.strictGuard = !state.strictGuard;
+      const btn = e.currentTarget;
+      btn.classList.toggle("on", state.strictGuard);
+      btn.innerHTML = `<span>${state.strictGuard ? "✓ 严格引用校验" : "○ 宽松生成模式"}</span>`;
+      renderAll();
+    });
+
+    // Zoom Controls
+    document.getElementById("btnZoomIn").addEventListener("click", () => {
+      state.zoom = Math.min(125, state.zoom + 10);
+      document.getElementById("zoomReadout").textContent = `${state.zoom}%`;
+      renderStageDocument(CORPUS[state.docId]);
+    });
+    document.getElementById("btnZoomOut").addEventListener("click", () => {
+      state.zoom = Math.max(80, state.zoom - 10);
+      document.getElementById("zoomReadout").textContent = `${state.zoom}%`;
+      renderStageDocument(CORPUS[state.docId]);
+    });
+
+    // Theme Switch (Warm Vellum vs Obsidian Dark)
+    document.getElementById("btnTheme").addEventListener("click", () => {
+      state.theme = state.theme === "vellum" ? "obsidian" : "vellum";
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("themeText").textContent = state.theme === "vellum" ? "暖宣" : "暗墨";
+      showToast(state.theme === "vellum" ? "已切换至：暖宣紫椒 (Vellum Light)" : "已切换至：暗夜墨紫 (Obsidian Dark)");
+    });
+
+    // Bilingual UI Switch (中 / EN)
+    document.getElementById("btnLang").addEventListener("click", () => {
+      state.locale = state.locale === "zh" ? "en" : "zh";
+      const en = state.locale === "en";
+      document.getElementById("sceneStudio").textContent = en ? "Studio" : "研读全览";
+      document.getElementById("sceneFocus").textContent = en ? "Focus Split" : "专注双核";
+      document.getElementById("sceneOnboarding").textContent = en ? "Onboarding" : "首屏空状态";
+      document.getElementById("lblTabFolio").textContent = en ? "Volumes" : "本场卷宗";
+      document.getElementById("lblTabSearch").textContent = en ? "Discovery" : "四源检索";
+      document.getElementById("lblIngestTitle").textContent = en ? "Ingest Local Volume" : "导入本地文献入卷";
+      document.getElementById("dossierKicker").textContent = en
+        ? "FORENSIC INQUIRY DOSSIER · GROUNDED QA"
+        : "FORENSIC INQUIRY DOSSIER · 原位证据追问案卷";
+      document.getElementById("lblSendBtn").textContent = en ? "Ask & Verify" : "追问归源";
+      document.getElementById("spineReadyBadge").textContent = en ? "Indexed" : "已归源索引";
+      renderAll();
+      showToast(en ? "Interface switched to English" : "界面已切换为简体中文");
+    });
+
+    // Session Switcher
+    document.getElementById("sessionSelect").addEventListener("change", (e) => {
+      if (e.target.value === "new") {
+        CORPUS[state.docId].turns = CORPUS[state.docId].turns.slice(0, 1);
+        e.target.value = "s1";
+        renderAll();
+        showToast("已围绕当前卷宗开启新追问会话");
+      } else {
+        showToast("已原子切换会话历史与发送目标");
+      }
+    });
+
+    // Drawer Controls
+    const drawer = document.getElementById("drawerBackdrop");
+    document.getElementById("btnOpenDrawer").addEventListener("click", () => drawer.classList.add("open"));
+    document.getElementById("btnCloseDrawer").addEventListener("click", () => drawer.classList.remove("open"));
+    drawer.addEventListener("click", (e) => { if (e.target === drawer) drawer.classList.remove("open"); });
+
+    document.querySelectorAll(".provider-tile").forEach((tile) => {
+      tile.addEventListener("click", () => {
+        document.querySelectorAll(".provider-tile").forEach((t) => t.classList.toggle("active", t === tile));
+        const prov = tile.getAttribute("data-prov");
+        document.getElementById("cfgModelId").value = prov.toLowerCase().replace(/\s+/g, "-");
+        state.modelName = prov;
+      });
+    });
+
+    document.getElementById("btnTestConn").addEventListener("click", () => {
+      const box = document.getElementById("testResultBox");
+      box.style.display = "block";
+      box.style.background = "var(--calyx-wash)";
+      box.style.border = "1px solid var(--calyx-border)";
+      box.style.color = "var(--calyx)";
+      box.textContent = `✓ ${state.modelName} 握手通过（首字响应 164 ms · 严格引用校验兼容）`;
+    });
+
+    document.getElementById("btnResetOffline").addEventListener("click", () => {
+      state.modelName = "离线词项哈希基线";
+      renderAll();
+      drawer.classList.remove("open");
+      showToast("已切换至零密钥离线词项哈希与原文摘录基线");
+    });
+
+    document.getElementById("btnSaveConfig").addEventListener("click", () => {
+      renderAll();
+      drawer.classList.remove("open");
+      showToast(`已应用推理配置：${state.modelName}`);
+    });
+
+    // Live Drag-to-Resize Splitters
+    (function initSplitters() {
+      const leftSp = document.getElementById("splitterLeft");
+      const rightSp = document.getElementById("splitterRight");
+      let mode = null;
+
+      leftSp.addEventListener("pointerdown", (e) => {
+        mode = "left";
+        leftSp.classList.add("dragging");
+        leftSp.setPointerCapture(e.pointerId);
+      });
+      rightSp.addEventListener("pointerdown", (e) => {
+        mode = "right";
+        rightSp.classList.add("dragging");
+        rightSp.setPointerCapture(e.pointerId);
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!mode) return;
+        if (mode === "left") {
+          const w = Math.min(400, Math.max(230, e.clientX));
+          document.documentElement.style.setProperty("--rail-w", `${w}px`);
+        } else if (mode === "right") {
+          const vw = window.innerWidth;
+          const pct = Math.min(62, Math.max(34, ((vw - e.clientX) / vw) * 100));
+          document.documentElement.style.setProperty("--stage-w", `${pct.toFixed(1)}%`);
+        }
+      });
+      window.addEventListener("pointerup", () => {
+        mode = null;
+        leftSp.classList.remove("dragging");
+        rightSp.classList.remove("dragging");
+      });
+    })();
+
+    // Initial Render
+    renderAll();
+    syncStageHighlight(true);
+  </script>
+</body>
+</html>

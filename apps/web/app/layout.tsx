@@ -3,8 +3,9 @@ import { I18nProvider } from "../lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PaperQAAgent · 单篇论文精读与原文溯源工作台",
-  description: "Single-paper reading workspace with hybrid retrieval, citation verification, and PDF bounding-box navigation",
+  title: "Purper · 多卷辛辣追问，字字原位归源",
+  description:
+    "Purper — Local multi-format document reading & native citation-grounded QA workspace for PDF, Word (.docx), Markdown, and Text",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

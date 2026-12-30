@@ -1,0 +1,33 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="purperPepGrad" x1="-7" y1="-7" x2="10" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="55%" stop-color="#5E2D91"/>
+      <stop offset="100%" stop-color="#381560"/>
+    </linearGradient>
+    <filter id="purperPepDrop" x="-16" y="-16" width="36" height="36">
+      <feDropShadow dx="0" dy="1.8" stdDeviation="1.6" flood-color="#1E0B36" flood-opacity="0.26"/>
+    </filter>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="#F6F3FA" stroke="#E2D9F0" stroke-width="1.5"/>
+  <g transform="rotate(-20 26 50)">
+    <rect x="22" y="15" width="24" height="33" rx="3.5" fill="#EEF2FF" stroke="#4353B8" stroke-width="1.5"/>
+    <rect x="25" y="18.5" width="4.5" height="2.4" rx="1" fill="#4353B8"/>
+  </g>
+  <g transform="rotate(-9 26 50)">
+    <rect x="22" y="15" width="24" height="33" rx="3.5" fill="#FFF1F3" stroke="#D9485F" stroke-width="1.5"/>
+    <rect x="25" y="18.5" width="4.5" height="2.4" rx="1" fill="#D9485F"/>
+  </g>
+  <g transform="rotate(2 26 50)">
+    <rect x="22" y="15" width="24" height="33" rx="3.5" fill="#FFFFFF" stroke="#C7B9E3" stroke-width="1.5"/>
+    <line x1="26" y1="21" x2="39" y2="21" stroke="#CBD5E1" stroke-width="1.9" stroke-linecap="round"/>
+    <rect x="25.5" y="25" width="16.5" height="7" rx="1.8" fill="#7C3AED" fill-opacity="0.12" stroke="#7C3AED" stroke-width="1.2"/>
+    <line x1="26" y1="36" x2="35" y2="36" stroke="#CBD5E1" stroke-width="1.9" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(42.5, 41.5) rotate(-6)" filter="url(#purperPepDrop)">
+    <path d="M-6.5 -4.5C-9 3.5 -4.5 11 9.5 11.8C3 8 2.6 1.2 5.8 -5C2.5 -7.5 -3.8 -7.5 -6.5 -4.5Z" fill="url(#purperPepGrad)"/>
+    <path d="M-4.2 -2.2C-5.3 2.5 -3.5 7.2 1.5 9.6" stroke="#EDE9FE" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M-6.2 -4.5C-3.5 -7 2.5 -7 5.6 -5C3 -3.5 1.1 -4.4 -0.5 -5.6C-2.1 -4.4 -4 -3.5 -6.2 -4.5Z" fill="#1F8268"/>
+    <path d="M-0.4 -6.4C-0.2 -9.4 2 -11.2 5 -10.8" stroke="#1F8268" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+</svg>

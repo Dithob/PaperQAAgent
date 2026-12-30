@@ -72,7 +72,7 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    if os.getenv("PAPERQA_OFFLINE") == "1":
+    if os.getenv("PAPERQA_OFFLINE") == "1" or os.getenv("PURPER_OFFLINE") == "1":
         return Settings(
             _env_file=None, storage_backend="memory", embedding_provider="hash",
             embedding_dimensions=1024, llm_api_key=None, openai_api_key=None,

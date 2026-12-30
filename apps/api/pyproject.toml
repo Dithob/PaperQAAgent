@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qaagent-api"
-version = "1.0.0"
-description = "FastAPI backend for a paper search, PDF reading, and cited QA agent."
+version = "2.0.0"
+description = "Purper FastAPI backend for multi-format document reading, academic search, and native citation-grounded QA."
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115,<1.0",
@@ -31,6 +31,7 @@ dev = [
 
 [project.scripts]
 qaagent-reindex = "app.cli:main"
+purper-reindex = "app.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["app*"]
