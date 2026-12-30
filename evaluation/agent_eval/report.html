@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Purper · Agent 评测报告</title>
+<style>
+:root{--ink:#211b37;--muted:#68647b;--line:#e6e3ef;--purple:#6438b8;--soft:#f1ebfd;--green:#087659;--mint:#e2f5ec;--red:#ac3d25;--peach:#ffebe3}
+*{box-sizing:border-box}body{margin:0;background:#f7f7fb;color:var(--ink);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header{background:white;border-bottom:1px solid var(--line)}main,header>div{max-width:1180px;margin:auto;padding:0 28px}header>div,.flex,.title,.brand,.filters,.row,.taglist{display:flex;align-items:center;gap:10px}
+header>div,.title,.flex{justify-content:space-between;flex-wrap:wrap}header>div{min-height:64px;padding-block:12px}
+.brand{font-size:20px;letter-spacing:-.7px;font-weight:760}.brand small{border-left:1px solid var(--line);padding-left:14px;margin-left:6px;letter-spacing:1.5px;text-transform:uppercase}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,34px);letter-spacing:-1px}h2{font-size:17px}h3{font-size:14px;margin:16px 0 7px}small,.meta,footer,summary em{color:var(--muted);font-size:12px;font-style:normal}.title{margin:29px 0 21px}.meta{margin-top:5px}
+button,select,input{font:inherit;color:inherit;background:white;border:1px solid #dcd7e8;padding:8px 13px;border-radius:9px;max-width:100%}button,summary,select{cursor:pointer}button:hover,select:hover,input:focus-visible{border-color:var(--purple);color:var(--purple)}:focus-visible{outline:2px solid var(--purple);outline-offset:3px}
+.grid{display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-bottom:16px}.box{background:white;border:1px solid var(--line);border-radius:16px;padding:22px 24px;min-width:0;box-shadow:0 3px 9px #27154a03}
+.hero{grid-template-columns:1fr 1.48fr}.score{display:flex;align-items:center;gap:26px;padding:24px;color:white;background:linear-gradient(120deg,#291c48,#483276);border:0}.score small{color:#e1d8f7}.score h2{font-size:21px;margin:5px 0 10px}
+.ring{width:136px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;flex:none;background:conic-gradient(#a7eed2 var(--pct),#ffffff26 0)}
+.ring div{display:grid;align-content:center;text-align:center;background:#342452;border-radius:50%;width:84%;height:84%}.ring strong{font-size:28px;letter-spacing:-1px}.score button{background:#ffffff15;color:white;border:1px solid #ffffff50;font-size:12px;padding:5px 11px}
+.bar{display:grid;grid-template-columns:minmax(104px,1.1fr) 1.45fr 64px 62px;gap:12px;align-items:center;margin-top:13px;font-size:13px}.bar b,.bar small{text-align:right}
+.track{background:#f0eef6;height:9px;border-radius:10px;overflow:hidden}.track i{display:block;background:var(--purple);height:100%;border-radius:10px}.bar:nth-child(even) i{background:#8970d5}
+#metrics{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.pill{color:var(--purple);background:var(--soft);padding:3px 9px;border-radius:6px;font-size:12px;white-space:nowrap}
+.ok,.bad{color:var(--green);background:var(--mint)}.bad{color:var(--red);background:var(--peach)}.hint{font-size:12px;color:var(--muted);line-height:1.75;margin-top:12px}
+.heat{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 0}.heat button{border:1px solid transparent;border-radius:6px;font:600 12px ui-monospace,Consolas,monospace;padding:9px 7px;flex:auto}
+.heat button:hover{border-color:currentColor}.heat button.active{outline:2px solid currentColor;outline-offset:1px}
+#detail{margin-top:24px;scroll-margin-top:18px}.filters{flex-wrap:wrap;margin:15px 0}.filters input{flex:1;min-width:120px}
+summary{list-style:none}summary::-webkit-details-marker{display:none}details{border-top:1px solid var(--line)}details[open] summary{color:var(--purple)}
+summary,.columns{display:grid;grid-template-columns:46px minmax(140px,1fr) 84px 74px 64px 18px;align-items:center;gap:10px;padding:13px 6px}
+.columns{color:var(--muted);font-size:12px;padding-block:7px}.columns span:nth-last-child(2),summary>small{text-align:right}
+summary strong{font-size:14px}summary em{display:block;overflow-wrap:anywhere;margin-top:3px}summary:hover{background:#faf8ff}summary:after{content:"＋";color:var(--muted)}details[open] summary:after{content:"−"}summary .pill{text-align:center}
+.body{background:#faf9fe;padding:7px 18px 18px;margin:0 0 12px;border-radius:10px;overflow-wrap:anywhere;font-size:13px}
+.taglist{flex-wrap:wrap;gap:6px}.taglist span{white-space:normal;overflow-wrap:anywhere}pre,code{font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}pre{margin:0;background:white;border:1px solid var(--line);padding:12px;border-radius:9px}
+.source{margin:5px 0;padding:7px 11px;border-radius:6px}.source b{margin-right:12px}.body p{margin-block:4px}
+footer{padding:17px 0 36px;overflow-wrap:anywhere}.hidden{display:none}
+@media(max-width:940px){.hero{grid-template-columns:1fr 1.2fr}#metrics,.grid:not(.hero){grid-template-columns:1fr}.score{gap:16px}.ring{width:115px}.box{padding:18px}}
+@media(max-width:760px){main,header>div{padding-inline:14px}.grid,.hero{grid-template-columns:1fr}.score{justify-content:center;gap:24px}.bar{grid-template-columns:110px 1fr 51px 54px;gap:5px;font-size:12px}.box{padding:15px}.columns,summary{grid-template-columns:34px 1fr 57px 13px;font-size:12px;gap:6px}.columns span:nth-child(3),.columns span:nth-child(5),summary>small,summary>em{display:none}.filters input{flex-basis:100%}.brand small{font-size:10px}.body{padding-inline:10px}.pill{padding:3px 6px}.title{margin-block:18px}.ring strong{font-size:24px}}
+@media print{body{background:white}.filters,button{display:none}.box,details{break-inside:avoid}.score{print-color-adjust:exact}#detail{break-inside:auto}}
+</style>
+</head>
+<body>
+<header><div><div class="brand"><img alt="" width="34" height="34" src="__ICON__">Purper <small>Agent Evaluation</small></div><span class="pill">Phase 6　·　离线评测</span></div></header>
+<main>
+<div class="title"><div><h1>研究任务评测报告</h1><div class="meta" id="meta"></div></div><button onclick="window.print()">打印 / 导出 PDF</button></div>
+<section class="grid hero">
+<div class="box score" id="score"></div>
+<div class="box"><div class="flex"><h2>五项核心指标</h2><small>分值与样本量</small></div><div id="primary"></div></div>
+</section>
+<section class="grid">
+<div class="box"><div class="flex"><h2>逐题结果</h2><div><span class="pill ok">通过</span> <span class="pill bad">未通过</span></div></div>
+<div id="heat"></div><p class="hint">点击题号查看计划、实际调用、检索排序与引用原文。</p></div>
+<div class="box"><h2>检索与证据质量</h2><div id="other"></div><p class="hint">检索按有金标的题目与文档组合取平均，引用按卡片或金标页计数。恢复场景不重复计入质量指标。</p></div>
+</section>
+<section class="box"><div class="flex"><h2>执行与恢复</h2><small id="timing"></small></div><div id="metrics"></div><p class="hint" id="notes"></p></section>
+<section class="box hidden" id="comparison" style="margin-top:16px"></section>
+<section class="box" id="detail">
+<div class="flex"><h2>案例明细</h2><small id="counter"></small></div>
+<div class="filters">
+<input id="search" aria-label="搜索" type="search" placeholder="题号、问题或工具名称">
+<select id="status" aria-label="通过状态"><option value="">全部结果</option><option value="bad">未通过</option><option value="ok">已通过</option></select>
+<select id="facet" aria-label="评测维度"><option value="">全部维度</option></select><button id="reset">重置</button>
+</div>
+<div class="columns"><span>编号</span><span>场景与问题</span><span>规划来源</span><span>结果</span><span>耗时 ms</span><span></span></div>
+<div id="cases"></div></section>
+<footer id="footer"></footer>
+</main>
+<script id="data" type="application/json">__REPORT_JSON__</script>
+<script>
+const data=JSON.parse(document.getElementById('data').textContent), rows=data.cases,m=data.metrics,k=data.k;
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const pct=x=>x==null?'—':(100*x).toFixed(1)+'%';
+const label={plan:'任务规划',tools:'工具调用',retrieval:'检索质量',citations:'引用准确性',answer:'回答检查',recovery:'任务恢复',recall:'Recall@'+k,recall1:'Recall@1',mrr:'MRR@'+k,ndcg:'nDCG@'+k,precision:'引用精确率',citation_recall:'引用召回率',coverage:'文档覆盖率',support:'同一行事实与引用',location:'引用定位有效率',reuse:'已完成步骤无重复',rejection:'无答案拒答率',success:'严格通过率',p50:'P50',p95:'P95'};
+const badge=(text,ok)=>`<span class="pill ${ok===undefined?'':ok?'ok':'bad'}">${esc(text)}</span>`;
+function bars(keys){return keys.map(key=>{
+ const a=m[key];
+ return `<div class="bar"><span>${esc(label[key])}</span><div class="track"><i style="width:${100*a.value}%"></i></div><b>${pct(a.value)}</b><small>${a.n===undefined?'N='+a.d:a.n+'/'+a.d}</small></div>`;
+}).join('')}
+$('meta').textContent=rows.length+' 个场景　 /　 '+data.generated.replace('T',' ').replace('+00:00',' UTC')+'　 /　 '+data.profile;
+$('score').innerHTML=`<div class="ring" style="--pct:${pct(m.success.value)}"><div><strong>${pct(m.success.value)}</strong><small>严格通过率</small></div></div>
+<div><small>全部适用检查通过</small><h2>${m.success.n} / ${rows.length} 项任务</h2><button id="failed">查看 ${rows.length-m.success.n} 项未通过 →</button></div>`;
+$('primary').innerHTML=bars(['plan','tools','recall','precision','recovery']);
+$('other').innerHTML=bars([...(k===1?[]:['recall1']),'mrr','ndcg','citation_recall','location','support','coverage']);
+$('metrics').innerHTML=bars(['answer','reuse','rejection']);
+$('timing').textContent='任务耗时　P50 '+m.p50.value+' ms　 /　 P95 '+m.p95.value+' ms';
+$('notes').textContent='进程内实测，未计文件解析、历史准备和网络。恢复测试使用内存仓库重建执行器，另含暂停、重订阅、停止和过期检查点。真实模型请求 0 次，模拟模型调用 '+rows.reduce((a,r)=>a+r.simulated_calls,0)+' 次。无实际 Token 用量。';
+if(data.comparison){
+ const c=data.comparison, el=$('comparison');
+ el.classList.remove('hidden');
+ el.innerHTML='<h2>基线对比</h2><p>下降项　'+esc(c.regressions.join('、')||'无')+'</p><p>新增通过项　'+esc(c.improvements.join('、')||'无')+'</p><div class="taglist">'+Object.entries(c.metrics).map(([key,v])=>badge(label[key]+' '+(v>0?'+':'')+(/^p\d/.test(key)?v+' ms':(v*100).toFixed(2)+' 个百分点'),!v||/^p\d/.test(key)?undefined:v>0)).join('')+'</div>';
+}
+const groups={Q:'单篇检索',P:'规划与工具',R:'故障恢复'};
+$('heat').innerHTML=Object.entries(groups).map(([g,name])=>`<h3>${name}</h3><div class="heat">${rows.filter(r=>r.id.startsWith(g)).map(r=>`<button data-id="${r.id}" class="${r.passed?'ok':'bad'}" title="${esc(r.name+' · '+r.question)}">${r.id}</button>`).join('')}</div>`).join('');
+const modes={restart:'重建执行器',pause:'暂停与继续',cancel:'停止',stale:'拒绝过期快照',reconnect:'游标重订阅'};
+const checks={checkpoint:'快照状态',equivalent:'与未中断对照一致',boundary:'断点位置',status:'终态',cursor:'事件游标',resume:'恢复次数',messages:'消息唯一',reuse:'步骤复用',scope:'会话归属'};
+const tags=(obj,names)=>'<div class="taglist">'+Object.entries(obj).map(([n,v])=>badge((v?'✓ ':'× ')+names[n],v)).join('')+'</div>';
+function detail(r){
+ const rec=r.recovery,ev=r.evidence, plans=r.plans;
+ return `<details id="case-${r.id}"><summary><code>${r.id}</code><div><strong>${esc(r.name)}</strong><em>${esc(r.question)}</em></div>
+ <em>${esc(({local:'本地',model:'模拟模型',fallback:'模型回退'})[plans[0]?.source]||'—')}</em>${badge(r.passed?'通过':'未通过',r.passed)}<small>${r.ms??'—'}</small></summary>
+ <div class="body"><h3>检查结果　·　${esc(r.docs.join(' / '))}</h3>${tags(r.checks,label)}
+ ${r.error?'<p>'+esc(r.error)+'</p>':''}${r.previous?'<p>上一轮　'+esc(r.previous)+'</p>':''}
+ <h3>预期计划　·　${esc(r.intent)}</h3><code>${esc(r.expected.join(' → '))}</code>
+ ${plans.map(p=>'<p>实际 · '+esc(p.intent)+'　<code>'+esc(p.steps.join(' → '))+'</code></p>').join('')}
+ <h3>工具完成顺序</h3><div class="taglist">${r.tools.filter(t=>t.phase==='finished').map(t=>badge(t.name+' · '+t.ms+' ms',t.ok)).join('')||'—'}</div>
+ ${rec?`<h3>${modes[rec.mode]}　·　游标 ${rec.cursor}</h3><p>在 ${esc(rec.before)} 前中断。已完成 ${esc(rec.completed.join('、'))}。重复步骤 ${esc(rec.repeated.join('、')||'无')}。</p>${tags(rec.checks,checks)}`:''}
+ <h3>检索与引用</h3><p>候选页　${esc(r.reads.map(t=>t.doc+' ['+t.pages.join(', ')+']'+(t.fault?'（注入故障）':'')).join('　')||'无')}</p>
+ ${r.retrieval.map(q=>`<p>${esc(q.doc)}　采纳页 [${q.pages.join(', ')}]　金标页 [${q.gold.join(', ')}]　Recall@${k} = ${pct(q.recall)}</p>`).join('')}
+ <p>预期证据　${esc(Object.entries(r.gold).map(([key,v])=>key+' · '+v).join(' / ')||'无')}　${esc(r.contains.join(' / '))}</p>
+ ${ev.orphan.length?'<p>无卡片的标记　'+esc(ev.orphan.join(', '))+'</p>':''}
+ ${ev.cards.map(c=>`<div class="source ${c.match?'ok':'bad'}"><b>${esc(c.key)}　[${esc(c.tag)}]　${c.match?'匹配':c.valid?'非金标':'定位或标记异常'}</b>${esc(c.text)}</div>`).join('')}
+ <h3>最终回答　·　${esc(r.status)}</h3><pre>${esc(r.answer||'无最终回答')}</pre></div></details>`;
+}
+for(const key of ['plan','tools','retrieval','citations','answer','recovery']) $('facet').add(new Option(label[key],key));
+function filter(){
+ const text=$('search').value.trim().toLowerCase(),status=$('status').value,facet=$('facet').value;
+ const found=rows.filter(r=>[r.id,r.name,r.question,...r.expected].join(' ').toLowerCase().includes(text)&&
+ (!facet||facet in r.checks)&&(!status||(facet?r.checks[facet]:r.passed)===(status==='ok')));
+ $('counter').textContent=found.length+' / '+rows.length+' 项';
+ $('cases').innerHTML=found.map(detail).join('')||'<p>没有符合条件的案例</p>';
+}
+function show(id,fail=false){
+ $('search').value=id||'';$('status').value=fail?'bad':'';$('facet').value='';filter();
+ if(id) $('case-'+id).open=true;
+ $('detail').scrollIntoView();
+}
+$('reset').onclick=()=>show();
+$('failed').onclick=()=>show('',true);
+$('heat').onclick=e=>{if(e.target.dataset.id) show(e.target.dataset.id)};
+for(const key of ['status','facet','search']) $(key).oninput=filter;
+$('footer').textContent='数据集指纹 '+data.dataset.slice(0,16)+'　·　Python '+data.python+'　·　公开开发题集，覆盖合成材料。同一行事实与引用按字串检查，不能据此判断语义忠实度。';
+filter();
+</script>
+</body>
+</html>

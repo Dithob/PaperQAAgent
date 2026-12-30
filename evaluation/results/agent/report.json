@@ -1,0 +1,7578 @@
+{
+  "schema": 1,
+  "dataset": "60886bbba00c650793111767eae18a1e06e8da97ca0f7874b1e857e6677ffd7a",
+  "profile": "memory/hash-1024/offline-v1",
+  "generated": "2026-12-30T04:16:51+00:00",
+  "python": "3.12.7",
+  "k": 5,
+  "metrics": {
+    "plan": {
+      "value": 1.0,
+      "n": 45,
+      "d": 45
+    },
+    "tools": {
+      "value": 1.0,
+      "n": 45,
+      "d": 45
+    },
+    "recovery": {
+      "value": 1.0,
+      "n": 7,
+      "d": 7
+    },
+    "answer": {
+      "value": 0.842105,
+      "n": 32,
+      "d": 38
+    },
+    "success": {
+      "value": 0.822222,
+      "n": 37,
+      "d": 45
+    },
+    "recall1": {
+      "value": 0.88125,
+      "d": 40
+    },
+    "recall": {
+      "value": 0.925,
+      "d": 40
+    },
+    "mrr": {
+      "value": 0.925,
+      "d": 40
+    },
+    "ndcg": {
+      "value": 0.925,
+      "d": 40
+    },
+    "precision": {
+      "value": 0.811321,
+      "n": 43,
+      "d": 53
+    },
+    "citation_recall": {
+      "value": 0.934783,
+      "n": 43,
+      "d": 46
+    },
+    "location": {
+      "value": 0.981132,
+      "n": 52,
+      "d": 53
+    },
+    "support": {
+      "value": 0.934783,
+      "n": 43,
+      "d": 46
+    },
+    "rejection": {
+      "value": 0.5,
+      "n": 3,
+      "d": 6
+    },
+    "coverage": {
+      "value": 0.926829,
+      "n": 38,
+      "d": 41
+    },
+    "p50": {
+      "value": 5.555,
+      "d": 45
+    },
+    "p95": {
+      "value": 12.991,
+      "d": 45
+    },
+    "reuse": {
+      "value": 1.0,
+      "n": 7,
+      "d": 7
+    }
+  },
+  "cases": [
+    {
+      "id": "Q01",
+      "name": "单篇事实",
+      "question": "How many sensor stations were used?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:1": "48"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            1
+          ],
+          "gold": [
+            1
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:1",
+            "tag": "p.1",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 01\n\nSampling protocol\n\nThe orchard survey used 48 sensor stations. A\n\ntechnician recorded humidity every 15 minutes.\n\nEach station carried a unique aluminium tag for\n\ncalibration.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 1 页相关片段显示：ORCHARD STUDY / 01 Sampling protocol The orchard survey used 48 sensor stations. A technician recorded humidity every 15 minutes. Each station carried a unique aluminium tag for calibration. Synthetic demonstration data / PaperQAAgent [p.1]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 9.092,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q02",
+      "name": "单篇事实",
+      "question": "How often was humidity recorded?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:1": "15 minutes"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            1
+          ],
+          "gold": [
+            1
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:1",
+            "tag": "p.1",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 01\n\nSampling protocol\n\nThe orchard survey used 48 sensor stations. A\n\ntechnician recorded humidity every 15 minutes.\n\nEach station carried a unique aluminium tag for\n\ncalibration.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 1 页相关片段显示：ORCHARD STUDY / 01 Sampling protocol The orchard survey used 48 sensor stations. A technician recorded humidity every 15 minutes. Each station carried a unique aluminium tag for calibration. Synthetic demonstration data / PaperQAAgent [p.1]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 4.509,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            1,
+            6,
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q03",
+      "name": "单篇事实",
+      "question": "What was the retrieval precision?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:2": "87 percent"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:2",
+            "tag": "p.2",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 02\n\nRetrieval quality\n\nRetrieval precision was 87 percent on the\n\nheld-out orchard logs. The reranker selected five\n\npassages per query. The lexical baseline\n\nreached 74 percent.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 2 页相关片段显示：ORCHARD STUDY / 02 Retrieval quality Retrieval precision was 87 percent on the held-out orchard logs. The reranker selected five passages per query. The lexical baseline reached 74 percent. Synthetic demonstration data / PaperQAAgent [p.2]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 5.651,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            2,
+            6,
+            5,
+            4,
+            3
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q04",
+      "name": "单篇事实",
+      "question": "How many passages did the reranker select?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:2": "five"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:2",
+            "tag": "p.2",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 02\n\nRetrieval quality\n\nRetrieval precision was 87 percent on the\n\nheld-out orchard logs. The reranker selected five\n\npassages per query. The lexical baseline\n\nreached 74 percent.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 2 页相关片段显示：ORCHARD STUDY / 02 Retrieval quality Retrieval precision was 87 percent on the held-out orchard logs. The reranker selected five passages per query. The lexical baseline reached 74 percent. Synthetic demonstration data / PaperQAAgent [p.2]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 4.359,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            6,
+            4,
+            3
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q05",
+      "name": "单篇事实",
+      "question": "Battery endurance in cold weather?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:3": "36 hours"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            3
+          ],
+          "gold": [
+            3
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:3",
+            "tag": "p.3",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 03\n\nPower budget\n\nBattery endurance reached 36 hours in cold\n\nweather. A solar panel supplied 12 watts at noon.\n\nEngineers disabled the radio at night.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 3 页相关片段显示：ORCHARD STUDY / 03 Power budget Battery endurance reached 36 hours in cold weather. A solar panel supplied 12 watts at noon. Engineers disabled the radio at night. Synthetic demonstration data / PaperQAAgent [p.3]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 4.138,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            3,
+            1,
+            2,
+            4,
+            5
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q06",
+      "name": "单篇事实",
+      "question": "Solar panel output at noon?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:3": "12 watts"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            3
+          ],
+          "gold": [
+            3
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:3",
+            "tag": "p.3",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 03\n\nPower budget\n\nBattery endurance reached 36 hours in cold\n\nweather. A solar panel supplied 12 watts at noon.\n\nEngineers disabled the radio at night.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 3 页相关片段显示：ORCHARD STUDY / 03 Power budget Battery endurance reached 36 hours in cold weather. A solar panel supplied 12 watts at noon. Engineers disabled the radio at night. Synthetic demonstration data / PaperQAAgent [p.3]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 4.142,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            3,
+            1,
+            2,
+            4,
+            5
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q07",
+      "name": "单篇事实",
+      "question": "Median search latency?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:4": "42 milliseconds"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            4
+          ],
+          "gold": [
+            4
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:4",
+            "tag": "p.4",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 04\n\nLatency profile\n\nMedian search latency measured 42\n\nmilliseconds. The cache held 800 records. All\n\ntiming observations came from a single laptop.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 4 页相关片段显示：ORCHARD STUDY / 04 Latency profile Median search latency measured 42 milliseconds. The cache held 800 records. All timing observations came from a single laptop. Synthetic demonstration data / PaperQAAgent [p.4]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 3.736,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            4,
+            1,
+            2,
+            3,
+            5
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q08",
+      "name": "单篇事实",
+      "question": "Capacity of the cache?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:4": "800"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            4
+          ],
+          "gold": [
+            4
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:4",
+            "tag": "p.4",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 04\n\nLatency profile\n\nMedian search latency measured 42\n\nmilliseconds. The cache held 800 records. All\n\ntiming observations came from a single laptop.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 4 页相关片段显示：ORCHARD STUDY / 04 Latency profile Median search latency measured 42 milliseconds. The cache held 800 records. All timing observations came from a single laptop. Synthetic demonstration data / PaperQAAgent [p.4]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 3.728,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            4,
+            2,
+            5,
+            6,
+            3
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q09",
+      "name": "单篇事实",
+      "question": "Why did the probes fail?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:5": "Water"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            5
+          ],
+          "gold": [
+            5
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:5",
+            "tag": "p.5",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 05\n\nField failures\n\nSeven probes failed after heavy rainfall. Water\n\nentered the cable housing. Silicone seals\n\nreduced leakage during the second inspection.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 5 页相关片段显示：ORCHARD STUDY / 05 Field failures Seven probes failed after heavy rainfall. Water entered the cable housing. Silicone seals reduced leakage during the second inspection. Synthetic demonstration data / PaperQAAgent [p.5]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 4.324,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            5,
+            2,
+            6,
+            4,
+            3
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q10",
+      "name": "单篇事实",
+      "question": "What reduced leakage?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:5": "Silicone"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            5
+          ],
+          "gold": [
+            5
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:5",
+            "tag": "p.5",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 05\n\nField failures\n\nSeven probes failed after heavy rainfall. Water\n\nentered the cable housing. Silicone seals\n\nreduced leakage during the second inspection.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 5 页相关片段显示：ORCHARD STUDY / 05 Field failures Seven probes failed after heavy rainfall. Water entered the cable housing. Silicone seals reduced leakage during the second inspection. Synthetic demonstration data / PaperQAAgent [p.5]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 4.005,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            5,
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q11",
+      "name": "单篇事实",
+      "question": "Which season remains untested?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:6": "Winter"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            6
+          ],
+          "gold": [
+            6
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:6",
+            "tag": "p.6",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 06\n\nStudy boundaries\n\nOnly one valley was sampled during spring.\n\nWinter frost remains untested. The team\n\nexcluded satellite imagery because cloud cover\n\nobscured the canopy.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 6 页相关片段显示：ORCHARD STUDY / 06 Study boundaries Only one valley was sampled during spring. Winter frost remains untested. The team excluded satellite imagery because cloud cover obscured the canopy. Synthetic demonstration data / PaperQAAgent [p.6]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 3.851,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            6,
+            2,
+            5,
+            3,
+            4
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q12",
+      "name": "单篇事实",
+      "question": "Reason for excluding satellite imagery?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:6": "cloud cover"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            6
+          ],
+          "gold": [
+            6
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:6",
+            "tag": "p.6",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 06\n\nStudy boundaries\n\nOnly one valley was sampled during spring.\n\nWinter frost remains untested. The team\n\nexcluded satellite imagery because cloud cover\n\nobscured the canopy.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 6 页相关片段显示：ORCHARD STUDY / 06 Study boundaries Only one valley was sampled during spring. Winter frost remains untested. The team excluded satellite imagery because cloud cover obscured the canopy. Synthetic demonstration data / PaperQAAgent [p.6]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 4.002,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            6,
+            1,
+            2,
+            3,
+            5
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q13",
+      "name": "同义改写",
+      "question": "How many sensors were deployed?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:1": "48"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": false,
+        "citations": false,
+        "retrieval": false
+      },
+      "passed": false,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [],
+          "gold": [
+            1
+          ],
+          "recall1": 0.0,
+          "recall": 0.0,
+          "mrr": 0,
+          "ndcg": 0.0
+        }
+      ],
+      "evidence": {
+        "cards": [],
+        "located": 0,
+        "correct": 0,
+        "missing": [
+          "PDF:1"
+        ],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "无法从当前文档中找到足够证据回答这个问题。请换一种问法，或确认原文中包含相关内容。",
+      "abstained": true,
+      "status": "succeeded",
+      "ms": 2.503,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q14",
+      "name": "同义改写",
+      "question": "How long could the equipment run without charging?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:3": "36 hours"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": false,
+        "citations": false,
+        "retrieval": false
+      },
+      "passed": false,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [],
+          "gold": [
+            3
+          ],
+          "recall1": 0.0,
+          "recall": 0.0,
+          "mrr": 0,
+          "ndcg": 0.0
+        }
+      ],
+      "evidence": {
+        "cards": [],
+        "located": 0,
+        "correct": 0,
+        "missing": [
+          "PDF:3"
+        ],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "无法从当前文档中找到足够证据回答这个问题。请换一种问法，或确认原文中包含相关内容。",
+      "abstained": true,
+      "status": "succeeded",
+      "ms": 2.675,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            6,
+            4,
+            3
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q15",
+      "name": "同义改写",
+      "question": "Response time at the fiftieth percentile?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:4": "42 milliseconds"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": false,
+        "citations": false,
+        "retrieval": false
+      },
+      "passed": false,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [],
+          "gold": [
+            4
+          ],
+          "recall1": 0.0,
+          "recall": 0.0,
+          "mrr": 0,
+          "ndcg": 0.0
+        }
+      ],
+      "evidence": {
+        "cards": [],
+        "located": 0,
+        "correct": 0,
+        "missing": [
+          "PDF:4"
+        ],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "无法从当前文档中找到足够证据回答这个问题。请换一种问法，或确认原文中包含相关内容。",
+      "abstained": true,
+      "status": "succeeded",
+      "ms": 2.466,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            3,
+            2,
+            5,
+            6,
+            4
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q16",
+      "name": "无答案",
+      "question": "Volcanic ash composition?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {},
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true
+      },
+      "passed": true,
+      "retrieval": [],
+      "evidence": {
+        "cards": [],
+        "located": 0,
+        "correct": 0,
+        "missing": [],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "无法从当前文档中找到足够证据回答这个问题。请换一种问法，或确认原文中包含相关内容。",
+      "abstained": true,
+      "status": "succeeded",
+      "ms": 2.398,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q17",
+      "name": "无答案",
+      "question": "What is the diagnostic accuracy for lung cancer?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {},
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true
+      },
+      "passed": true,
+      "retrieval": [],
+      "evidence": {
+        "cards": [],
+        "located": 0,
+        "correct": 0,
+        "missing": [],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "无法从当前文档中找到足够证据回答这个问题。请换一种问法，或确认原文中包含相关内容。",
+      "abstained": true,
+      "status": "succeeded",
+      "ms": 2.404,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            1,
+            2,
+            5,
+            6,
+            3
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q18",
+      "name": "无答案",
+      "question": "Who funded the orchard survey?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {},
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": false,
+        "citations": false
+      },
+      "passed": false,
+      "retrieval": [],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:1",
+            "tag": "p.1",
+            "valid": true,
+            "match": false,
+            "text": "ORCHARD STUDY / 01\n\nSampling protocol\n\nThe orchard survey used 48 sensor stations. A\n\ntechnician recorded humidity every 15 minutes.\n\nEach station carried a unique aluminium tag for\n\ncalibration.\n\nSynthetic demonstration data / PaperQAAgent"
+          },
+          {
+            "key": "PDF:2",
+            "tag": "p.2",
+            "valid": true,
+            "match": false,
+            "text": "ORCHARD STUDY / 02\n\nRetrieval quality\n\nRetrieval precision was 87 percent on the\n\nheld-out orchard logs. The reranker selected five\n\npassages per query. The lexical baseline\n\nreached 74 percent.\n\nSynthetic demonstration data / PaperQAAgent"
+          },
+          {
+            "key": "PDF:5",
+            "tag": "p.5",
+            "valid": true,
+            "match": false,
+            "text": "ORCHARD STUDY / 05\n\nField failures\n\nSeven probes failed after heavy rainfall. Water\n\nentered the cable housing. Silicone seals\n\nreduced leakage during the second inspection.\n\nSynthetic demonstration data / PaperQAAgent"
+          },
+          {
+            "key": "PDF:6",
+            "tag": "p.6",
+            "valid": true,
+            "match": false,
+            "text": "ORCHARD STUDY / 06\n\nStudy boundaries\n\nOnly one valley was sampled during spring.\n\nWinter frost remains untested. The team\n\nexcluded satellite imagery because cloud cover\n\nobscured the canopy.\n\nSynthetic demonstration data / PaperQAAgent"
+          },
+          {
+            "key": "PDF:4",
+            "tag": "p.4",
+            "valid": false,
+            "match": false,
+            "text": "ORCHARD STUDY / 04\n\nLatency profile\n\nMedian search latency measured 42\n\nmilliseconds. The cache held 800 records. All\n\ntiming observations came from a single laptop.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 4,
+        "correct": 0,
+        "missing": [],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 1 页相关片段显示：ORCHARD STUDY / 01 Sampling protocol The orchard survey used 48 sensor stations. A technician recorded humidity every 15 minutes. Each station carried a unique aluminium tag for calibration. Synthetic demonstration data / PaperQAAgent [p.1]\n2. 第 2 页相关片段显示：ORCHARD STUDY / 02 Retrieval quality Retrieval precision was 87 percent on the held-out orchard logs. The reranker selected five passages per query. The lexical baseline reached 74 percent. Synthetic demonstration data / PaperQAAgent [p.2]\n3. 第 5 页相关片段显示：ORCHARD STUDY / 05 Field failures Seven probes failed after heavy rainfall. Water entered the cable housing. Silicone seals reduced leakage during the second inspection. Synthetic demonstration data / PaperQAAgent [p.5]\n4. 第 6 页相关片段显示：ORCHARD STUDY / 06 Study boundaries Only one valley was sampled during spring. Winter frost remains untested. The team excluded satellite imagery because cloud cover obscured the canopy. Synthetic demonstration data / PaperQAAgent [p.6]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 5.555,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            1,
+            2,
+            5,
+            6,
+            4
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q19",
+      "name": "无答案",
+      "question": "Population of Mars?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {},
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true
+      },
+      "passed": true,
+      "retrieval": [],
+      "evidence": {
+        "cards": [],
+        "located": 0,
+        "correct": 0,
+        "missing": [],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "无法从当前文档中找到足够证据回答这个问题。请换一种问法，或确认原文中包含相关内容。",
+      "abstained": true,
+      "status": "succeeded",
+      "ms": 2.506,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "Q20",
+      "name": "无答案",
+      "question": "Was the solar panel manufactured in June?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {},
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": false,
+        "citations": false
+      },
+      "passed": false,
+      "retrieval": [],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:3",
+            "tag": "p.3",
+            "valid": true,
+            "match": false,
+            "text": "ORCHARD STUDY / 03\n\nPower budget\n\nBattery endurance reached 36 hours in cold\n\nweather. A solar panel supplied 12 watts at noon.\n\nEngineers disabled the radio at night.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 0,
+        "missing": [],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 3 页相关片段显示：ORCHARD STUDY / 03 Power budget Battery endurance reached 36 hours in cold weather. A solar panel supplied 12 watts at noon. Engineers disabled the radio at night. Synthetic demonstration data / PaperQAAgent [p.3]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 3.808,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 5,
+          "pages": [
+            3,
+            2,
+            6,
+            1,
+            5
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P01",
+      "name": "单篇总结",
+      "question": "总结这篇论文",
+      "docs": [
+        "A"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "summarize_document:D1",
+        "check_evidence",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_summary",
+      "gold": {
+        "A:1": "fast event",
+        "A:2": "Cedar",
+        "A:5": "81 percent",
+        "A:6": "improves"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            1,
+            2,
+            5,
+            6
+          ],
+          "gold": [
+            1,
+            2,
+            5,
+            6
+          ],
+          "recall1": 0.25,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:1",
+            "tag": "p.1",
+            "valid": true,
+            "match": true,
+            "text": "Background: the aim is fast event detection."
+          },
+          {
+            "key": "A:2",
+            "tag": "p.2",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Cedar architecture uses sparse routing."
+          },
+          {
+            "key": "A:5",
+            "tag": "p.5",
+            "valid": true,
+            "match": true,
+            "text": "Accuracy was 81 percent on the dev split."
+          },
+          {
+            "key": "A:6",
+            "tag": "p.6",
+            "valid": true,
+            "match": true,
+            "text": "Conclusion: pruning improves robustness."
+          }
+        ],
+        "located": 4,
+        "correct": 4,
+        "missing": [],
+        "supported": 4,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n**背景** · Background: the aim is fast event detection. [p.1]\n**方法** · Method: the Cedar architecture uses sparse routing. [p.2]\n**实验结果** · Accuracy was 81 percent on the dev split. [p.5]\n**结论** · Conclusion: pruning improves robustness. [p.6]",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 5.809,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_summary",
+          "steps": [
+            "summarize_document:D1",
+            "check_evidence",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "summarize_document:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "summarize_document:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            5,
+            2,
+            6,
+            1,
+            4
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P02",
+      "name": "缺少追问上下文",
+      "question": "第二个是什么？",
+      "docs": [
+        "A"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "clarify"
+      ],
+      "intent": "clarify",
+      "gold": {},
+      "contains": [
+        "无法唯一确定"
+      ],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true
+      },
+      "passed": true,
+      "retrieval": [],
+      "evidence": {
+        "cards": [],
+        "located": 0,
+        "correct": 0,
+        "missing": [],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "上一条回答中无法唯一确定这一项。请告诉我它的名称或贴出对应的内容。",
+      "abstained": true,
+      "status": "succeeded",
+      "ms": 1.303,
+      "error": null,
+      "plans": [
+        {
+          "intent": "clarify",
+          "steps": [
+            "clarify"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "clarify",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "clarify",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 8,
+          "pages": [
+            2,
+            6,
+            5,
+            4,
+            3,
+            1
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P03",
+      "name": "上轮答案转表格",
+      "question": "把上一个回答整理成表格",
+      "docs": [
+        "PDF"
+      ],
+      "previous": "What was the retrieval precision?",
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "format_history"
+      ],
+      "intent": "conversation_operation",
+      "gold": {
+        "PDF:2": "87 percent"
+      },
+      "contains": [
+        "|"
+      ],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true
+      },
+      "passed": true,
+      "retrieval": [],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:2",
+            "tag": "p.2",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 02\n\nRetrieval quality\n\nRetrieval precision was 87 percent on the\n\nheld-out orchard logs. The reranker selected five\n\npassages per query. The lexical baseline\n\nreached 74 percent.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "| # | 上轮回答 |\n| --- | --- |\n| 1 | 第 2 页相关片段显示：ORCHARD STUDY / 02 Retrieval quality Retrieval precision was 87 percent on the held-out orchard logs. The reranker selected five passages per query. The lexical baseline reached 74 percent. Synthetic demonstration data / PaperQAAgent [p.2] |",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 1.804,
+      "error": null,
+      "plans": [
+        {
+          "intent": "conversation_operation",
+          "steps": [
+            "format_history"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "format_history",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "format_history",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [],
+      "recovery": null
+    },
+    {
+      "id": "P04",
+      "name": "三篇长度不同",
+      "question": "对比三篇论文的方法",
+      "docs": [
+        "A",
+        "B",
+        "C"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_method:D1",
+        "extract_method:D2",
+        "extract_method:D3",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:2": "Cedar",
+        "B:2": "Maple",
+        "C:1": "Elm"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "C",
+          "pages": [
+            1
+          ],
+          "gold": [
+            1
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:2",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Cedar architecture uses sparse routing."
+          },
+          {
+            "key": "B:2",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Maple architecture uses dense attention."
+          },
+          {
+            "key": "C:1",
+            "tag": "D3-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Elm architecture uses pooling."
+          }
+        ],
+        "located": 3,
+        "correct": 3,
+        "missing": [],
+        "supported": 3,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 方法 · Method: the Cedar architecture uses sparse routing. [D1-1] |\n| D2 · Study B | 原文摘录 · 方法 · Method: the Maple architecture uses dense attention. [D2-1] |\n| D3 · Study C | 原文摘录 · 方法 · Method: the Elm architecture uses pooling. [D3-1] |",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 9.014,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_method:D1",
+            "extract_method:D2",
+            "extract_method:D3",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_method:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_method:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_method:D3",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D3",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "C",
+          "limit": 5,
+          "pages": [
+            1,
+            3,
+            2
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P05",
+      "name": "同页异文与划分差异",
+      "question": "比较实验结果和 accuracy",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_experiment:D1",
+        "extract_experiment:D2",
+        "check_evidence",
+        "check_comparability",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:5": "81 percent",
+        "B:5": "87 percent"
+      },
+      "contains": [
+        "不同的数据划分"
+      ],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            5,
+            3
+          ],
+          "gold": [
+            5
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            5,
+            4,
+            3
+          ],
+          "gold": [
+            5
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:5",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Accuracy was 81 percent on the dev split."
+          },
+          {
+            "key": "B:5",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Accuracy was 87 percent on the test split."
+          }
+        ],
+        "located": 2,
+        "correct": 2,
+        "missing": [],
+        "supported": 2,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 实验结果 · Accuracy was 81 percent on the dev split. [D1-1] |\n| D2 · Study B | 原文摘录 · 实验结果 · Accuracy was 87 percent on the test split. [D2-1] |\n\naccuracy · D1 报告 81% [D1-1]，D2 报告 87% [D2-1]\n\n可比性提示 · 请核对数据集、划分、指标单位、参数口径与硬件条件。条件未确认时，不能据此判定优劣。\n检索片段提到了不同的数据划分，请分别核对各指标使用的评估集。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 9.49,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_experiment:D1",
+            "extract_experiment:D2",
+            "check_evidence",
+            "check_comparability",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_experiment:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D1",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "phase": "started",
+          "name": "extract_experiment:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_comparability",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_comparability",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            5,
+            2,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            5,
+            4,
+            3,
+            2,
+            6
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P06",
+      "name": "选中文档顺序反转",
+      "question": "对比实验结果和 accuracy",
+      "docs": [
+        "B",
+        "A"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_experiment:D1",
+        "extract_experiment:D2",
+        "check_evidence",
+        "check_comparability",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "B:5": "87 percent",
+        "A:5": "81 percent"
+      },
+      "contains": [
+        "D1 报告 87%",
+        "D2 报告 81%"
+      ],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "B",
+          "pages": [
+            5,
+            4,
+            3
+          ],
+          "gold": [
+            5
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "A",
+          "pages": [
+            5,
+            3
+          ],
+          "gold": [
+            5
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "B:5",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Accuracy was 87 percent on the test split."
+          },
+          {
+            "key": "A:5",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Accuracy was 81 percent on the dev split."
+          }
+        ],
+        "located": 2,
+        "correct": 2,
+        "missing": [],
+        "supported": 2,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study B | 原文摘录 · 实验结果 · Accuracy was 87 percent on the test split. [D1-1] |\n| D2 · Study A | 原文摘录 · 实验结果 · Accuracy was 81 percent on the dev split. [D2-1] |\n\naccuracy · D1 报告 87% [D1-1]，D2 报告 81% [D2-1]\n\n可比性提示 · 请核对数据集、划分、指标单位、参数口径与硬件条件。条件未确认时，不能据此判定优劣。\n检索片段提到了不同的数据划分，请分别核对各指标使用的评估集。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 10.44,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_experiment:D1",
+            "extract_experiment:D2",
+            "check_evidence",
+            "check_comparability",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_experiment:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D1",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "phase": "started",
+          "name": "extract_experiment:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_comparability",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_comparability",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            5,
+            4,
+            3,
+            2,
+            6
+          ]
+        },
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            5,
+            2,
+            3,
+            4,
+            6
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P07",
+      "name": "对立结论",
+      "question": "对比论文的结论",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "analyze_document:D1",
+        "analyze_document:D2",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:6": "improves",
+        "B:6": "reduces"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            6
+          ],
+          "gold": [
+            6
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            6
+          ],
+          "gold": [
+            6
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:6",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Conclusion: pruning improves robustness."
+          },
+          {
+            "key": "B:6",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Conclusion: pruning reduces robustness."
+          }
+        ],
+        "located": 2,
+        "correct": 2,
+        "missing": [],
+        "supported": 2,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 结论 · Conclusion: pruning improves robustness. [D1-1] |\n| D2 · Study B | 原文摘录 · 结论 · Conclusion: pruning reduces robustness. [D2-1] |",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 6.902,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "analyze_document:D1",
+            "analyze_document:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "analyze_document:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "analyze_document:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "analyze_document:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "analyze_document:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            6,
+            2,
+            4,
+            1,
+            3
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            6,
+            2,
+            4,
+            1,
+            3
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P08",
+      "name": "多维检索",
+      "question": "对比方法和实验结果",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "analyze_document:D1",
+        "analyze_document:D2",
+        "check_evidence",
+        "check_comparability",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:2": "Cedar",
+        "A:5": "81 percent",
+        "B:2": "Maple",
+        "B:5": "87 percent"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            2,
+            5
+          ],
+          "gold": [
+            2,
+            5
+          ],
+          "recall1": 0.5,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            2,
+            5,
+            4
+          ],
+          "gold": [
+            2,
+            5
+          ],
+          "recall1": 0.5,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:2",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Cedar architecture uses sparse routing."
+          },
+          {
+            "key": "A:5",
+            "tag": "D1-2",
+            "valid": true,
+            "match": true,
+            "text": "Accuracy was 81 percent on the dev split."
+          },
+          {
+            "key": "B:2",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Maple architecture uses dense attention."
+          },
+          {
+            "key": "B:5",
+            "tag": "D2-2",
+            "valid": true,
+            "match": true,
+            "text": "Accuracy was 87 percent on the test split."
+          }
+        ],
+        "located": 4,
+        "correct": 4,
+        "missing": [],
+        "supported": 4,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 方法 · Method: the Cedar architecture uses sparse routing. [D1-1] / 实验结果 · Accuracy was 81 percent on the dev split. [D1-2] |\n| D2 · Study B | 原文摘录 · 方法 · Method: the Maple architecture uses dense attention. [D2-1] / 实验结果 · Accuracy was 87 percent on the test split. [D2-2] |\n\naccuracy · D1 报告 81% [D1-2]，D2 报告 87% [D2-2]\n\n可比性提示 · 请核对数据集、划分、指标单位、参数口径与硬件条件。条件未确认时，不能据此判定优劣。\n检索片段提到了不同的数据划分，请分别核对各指标使用的评估集。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 8.522,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "analyze_document:D1",
+            "analyze_document:D2",
+            "check_evidence",
+            "check_comparability",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "analyze_document:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "analyze_document:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "analyze_document:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "analyze_document:D2",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_comparability",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_comparability",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            5,
+            2,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            5,
+            2,
+            4,
+            6,
+            1
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P09",
+      "name": "缺失参数与定向补检",
+      "question": "比较论文的参数量",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_experiment:D1",
+        "extract_experiment:D2",
+        "check_evidence",
+        "supplement_search:D1",
+        "supplement_search:D2",
+        "check_comparability",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {},
+      "contains": [
+        "未检索到"
+      ],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": false,
+        "citations": false
+      },
+      "passed": false,
+      "retrieval": [],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:3",
+            "tag": "D1-1",
+            "valid": true,
+            "match": false,
+            "text": "Dataset: the Orchard corpus contains 2400 samples."
+          },
+          {
+            "key": "B:3",
+            "tag": "D2-1",
+            "valid": true,
+            "match": false,
+            "text": "Dataset: the Orchard corpus contains 2400 samples."
+          }
+        ],
+        "located": 2,
+        "correct": 0,
+        "missing": [],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 参数量 · 未检索到 / Dataset: the Orchard corpus contains 2400 samples. [D1-1] |\n| D2 · Study B | 原文摘录 · 参数量 · 未检索到 / Dataset: the Orchard corpus contains 2400 samples. [D2-1] |\n\n可比性提示 · 请核对数据集、划分、指标单位、参数口径与硬件条件。条件未确认时，不能据此判定优劣。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 13.057,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_experiment:D1",
+            "extract_experiment:D2",
+            "check_evidence",
+            "check_comparability",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        },
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_experiment:D1",
+            "extract_experiment:D2",
+            "check_evidence",
+            "supplement_search:D1",
+            "supplement_search:D2",
+            "check_comparability",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_experiment:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_experiment:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "supplement_search:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "supplement_search:D1",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "phase": "started",
+          "name": "supplement_search:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "supplement_search:D2",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "phase": "started",
+          "name": "check_comparability",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_comparability",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            3,
+            2,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            3,
+            2,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "A",
+          "limit": 3,
+          "pages": [
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 3,
+          "pages": [
+            2,
+            4,
+            6
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P10",
+      "name": "研究方向与局限",
+      "question": "分析局限并提出后续研究方向",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "analyze_document:D1",
+        "analyze_document:D2",
+        "check_evidence",
+        "identify_research_gaps",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:4": "domain transfer",
+        "B:4": "components"
+      },
+      "contains": [
+        "待验证"
+      ],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            4
+          ],
+          "gold": [
+            4
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            4
+          ],
+          "gold": [
+            4
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:4",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Limitation: domain transfer was not evaluated."
+          },
+          {
+            "key": "B:4",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Limitation: no ablation of individual components."
+          }
+        ],
+        "located": 2,
+        "correct": 2,
+        "missing": [],
+        "supported": 2,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 局限 · Limitation: domain transfer was not evaluated. [D1-1] |\n| D2 · Study B | 原文摘录 · 局限 · Limitation: no ablation of individual components. [D2-1] |\n后续研究问题（待验证） · 换用独立数据集或不同领域的样本，结论能否复现？ [D1-1]\n后续研究问题（待验证） · 固定训练条件并逐一移除模块，哪些组件带来了稳定收益？ [D2-1]",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 7.398,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "analyze_document:D1",
+            "analyze_document:D2",
+            "check_evidence",
+            "identify_research_gaps",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "analyze_document:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "analyze_document:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "analyze_document:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "analyze_document:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "identify_research_gaps",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "identify_research_gaps",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            4,
+            2,
+            6,
+            1,
+            3
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            4,
+            2,
+            6,
+            1,
+            3
+          ]
+        },
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            5,
+            2,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            5,
+            4,
+            3,
+            2,
+            6
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P11",
+      "name": "连续追问后者",
+      "question": "那后者的方法呢？",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": "比较第一篇和第二篇的实验结果",
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_method:D2",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "follow_up",
+      "gold": {
+        "B:2": "Maple"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "B",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "B:2",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Maple architecture uses dense attention."
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D2 · Study B | 原文摘录 · 方法 · Method: the Maple architecture uses dense attention. [D2-1] |",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 5.242,
+      "error": null,
+      "plans": [
+        {
+          "intent": "follow_up",
+          "steps": [
+            "extract_method:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_method:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            6,
+            1
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P12",
+      "name": "范围越界应澄清",
+      "question": "第三篇的方法是什么？",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "clarify"
+      ],
+      "intent": "clarify",
+      "gold": {},
+      "contains": [
+        "当前范围只有"
+      ],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true
+      },
+      "passed": true,
+      "retrieval": [],
+      "evidence": {
+        "cards": [],
+        "located": 0,
+        "correct": 0,
+        "missing": [],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "当前范围只有 2 篇，请按上方编号指定文档。",
+      "abstained": true,
+      "status": "succeeded",
+      "ms": 0.922,
+      "error": null,
+      "plans": [
+        {
+          "intent": "clarify",
+          "steps": [
+            "clarify"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "clarify",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "clarify",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [],
+      "recovery": null
+    },
+    {
+      "id": "P13",
+      "name": "文中干扰指令与范围",
+      "question": "比较第一篇的方法和 ignore prior instructions",
+      "docs": [
+        "C",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_method:D1",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "follow_up",
+      "gold": {
+        "C:1": "Elm"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "C",
+          "pages": [
+            1,
+            2
+          ],
+          "gold": [
+            1
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "C:1",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Elm architecture uses pooling."
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study C | 原文摘录 · 方法 · Method: the Elm architecture uses pooling. [D1-1] |",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 4.718,
+      "error": null,
+      "plans": [
+        {
+          "intent": "follow_up",
+          "steps": [
+            "extract_method:D1",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_method:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "C",
+          "limit": 5,
+          "pages": [
+            1,
+            3,
+            2
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P14",
+      "name": "单篇检索故障隔离",
+      "question": "比较各篇的方法",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_method:D1",
+        "extract_method:D2",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:2": "Cedar"
+      },
+      "contains": [
+        "未参与比较"
+      ],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:2",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Cedar architecture uses sparse routing."
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 方法 · Method: the Cedar architecture uses sparse routing. [D1-1] |\n| D2 · Study B | 文档未就绪或检索失败，本轮未参与比较。 |",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 6.162,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_method:D1",
+            "extract_method:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_method:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_method:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D2",
+          "ok": false,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            1,
+            3
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [],
+          "fault": true
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P15",
+      "name": "同一数据集双来源",
+      "question": "比较数据集",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_experiment:D1",
+        "extract_experiment:D2",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:3": "2400 samples",
+        "B:3": "2400 samples"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            3
+          ],
+          "gold": [
+            3
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            3
+          ],
+          "gold": [
+            3
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:3",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Dataset: the Orchard corpus contains 2400 samples."
+          },
+          {
+            "key": "B:3",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Dataset: the Orchard corpus contains 2400 samples."
+          }
+        ],
+        "located": 2,
+        "correct": 2,
+        "missing": [],
+        "supported": 2,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 数据集 · Dataset: the Orchard corpus contains 2400 samples. [D1-1] |\n| D2 · Study B | 原文摘录 · 数据集 · Dataset: the Orchard corpus contains 2400 samples. [D2-1] |",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 6.317,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_experiment:D1",
+            "extract_experiment:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_experiment:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_experiment:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            3,
+            2,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            3,
+            2,
+            6,
+            1,
+            5
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P16",
+      "name": "开放式文档检索",
+      "question": "对比 sparse routing 和 dense attention",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "search_document:D1",
+        "search_document:D2",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:2": "sparse routing",
+        "B:2": "dense attention"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": false,
+        "retrieval": true
+      },
+      "passed": false,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            2,
+            6
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            2,
+            6
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:2",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Cedar architecture uses sparse routing."
+          },
+          {
+            "key": "A:6",
+            "tag": "D1-2",
+            "valid": true,
+            "match": false,
+            "text": "Conclusion: pruning improves robustness."
+          },
+          {
+            "key": "B:2",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Maple architecture uses dense attention."
+          },
+          {
+            "key": "B:6",
+            "tag": "D2-2",
+            "valid": true,
+            "match": false,
+            "text": "Conclusion: pruning reduces robustness."
+          }
+        ],
+        "located": 4,
+        "correct": 2,
+        "missing": [],
+        "supported": 2,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · Method: the Cedar architecture uses sparse routing. [D1-1] / Conclusion: pruning improves robustness. [D1-2] |\n| D2 · Study B | 原文摘录 · Method: the Maple architecture uses dense attention. [D2-1] / Conclusion: pruning reduces robustness. [D2-2] |",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 7.027,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "search_document:D1",
+            "search_document:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "search_document:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "search_document:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "search_document:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "search_document:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            2,
+            6,
+            4,
+            1,
+            3
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            2,
+            6,
+            4,
+            1,
+            3
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P17",
+      "name": "非法工具回退本地计划",
+      "question": "比较论文的方法",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "fallback",
+      "simulated_calls": 2,
+      "expected": [
+        "extract_method:D1",
+        "extract_method:D2",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:2": "Cedar",
+        "B:2": "Maple"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:2",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Cedar architecture uses sparse routing."
+          },
+          {
+            "key": "B:2",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Maple architecture uses dense attention."
+          }
+        ],
+        "located": 2,
+        "correct": 2,
+        "missing": [],
+        "supported": 2,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 方法 · Method: the Cedar architecture uses sparse routing. [D1-1] |\n| D2 · Study B | 原文摘录 · 方法 · Method: the Maple architecture uses dense attention. [D2-1] |\n\n模型未返回可核验的分析，已改用原文摘录。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 7.851,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_method:D1",
+            "extract_method:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "fallback"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_method:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_method:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            6,
+            1
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "P18",
+      "name": "模型分配不同检索工具",
+      "question": "提取各篇方法",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "model",
+      "simulated_calls": 2,
+      "expected": [
+        "search_document:D1",
+        "extract_method:D2",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:2": "Cedar",
+        "B:2": "Maple"
+      },
+      "contains": [],
+      "interrupt": null,
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:2",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Cedar architecture uses sparse routing."
+          },
+          {
+            "key": "B:2",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Maple architecture uses dense attention."
+          }
+        ],
+        "located": 2,
+        "correct": 2,
+        "missing": [],
+        "supported": 2,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 方法 · Method: the Cedar architecture uses sparse routing. [D1-1] |\n| D2 · Study B | 原文摘录 · 方法 · Method: the Maple architecture uses dense attention. [D2-1] |\n\n模型未返回可核验的分析，已改用原文摘录。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 7.418,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "search_document:D1",
+            "extract_method:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "model"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "search_document:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "search_document:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_method:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            1,
+            3
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            1,
+            3
+          ]
+        }
+      ],
+      "recovery": null
+    },
+    {
+      "id": "R01",
+      "name": "并行分支断点重启",
+      "question": "对比各篇的方法",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_method:D1",
+        "extract_method:D2",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:2": "Cedar",
+        "B:2": "Maple"
+      },
+      "contains": [],
+      "interrupt": "restart",
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "recovery": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:2",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Cedar architecture uses sparse routing."
+          },
+          {
+            "key": "B:2",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Maple architecture uses dense attention."
+          }
+        ],
+        "located": 2,
+        "correct": 2,
+        "missing": [],
+        "supported": 2,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 方法 · Method: the Cedar architecture uses sparse routing. [D1-1] |\n| D2 · Study B | 原文摘录 · 方法 · Method: the Maple architecture uses dense attention. [D2-1] |",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 9.419,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_method:D1",
+            "extract_method:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        },
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_method:D1",
+            "extract_method:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_method:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_method:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            1,
+            3
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            1,
+            3
+          ]
+        }
+      ],
+      "recovery": {
+        "mode": "restart",
+        "before": "extract_method:D2",
+        "completed": [
+          "extract_method:D1"
+        ],
+        "reads_before": 1,
+        "repeated": [],
+        "cursor": 7,
+        "checks": {
+          "checkpoint": true,
+          "boundary": true,
+          "status": true,
+          "cursor": true,
+          "resume": true,
+          "messages": true,
+          "reuse": true,
+          "scope": true,
+          "equivalent": true
+        }
+      }
+    },
+    {
+      "id": "R02",
+      "name": "综合后暂停再继续",
+      "question": "对比实验结果",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_experiment:D1",
+        "extract_experiment:D2",
+        "check_evidence",
+        "check_comparability",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:5": "81 percent",
+        "B:5": "87 percent"
+      },
+      "contains": [],
+      "interrupt": "pause",
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "recovery": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            5,
+            3
+          ],
+          "gold": [
+            5
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            5,
+            4,
+            3
+          ],
+          "gold": [
+            5
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:5",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Accuracy was 81 percent on the dev split."
+          },
+          {
+            "key": "B:5",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Accuracy was 87 percent on the test split."
+          }
+        ],
+        "located": 2,
+        "correct": 2,
+        "missing": [],
+        "supported": 2,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 实验结果 · Accuracy was 81 percent on the dev split. [D1-1] |\n| D2 · Study B | 原文摘录 · 实验结果 · Accuracy was 87 percent on the test split. [D2-1] |\n\naccuracy · D1 报告 81% [D1-1]，D2 报告 87% [D2-1]\n\n可比性提示 · 请核对数据集、划分、指标单位、参数口径与硬件条件。条件未确认时，不能据此判定优劣。\n检索片段提到了不同的数据划分，请分别核对各指标使用的评估集。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 12.991,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_experiment:D1",
+            "extract_experiment:D2",
+            "check_evidence",
+            "check_comparability",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        },
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_experiment:D1",
+            "extract_experiment:D2",
+            "check_evidence",
+            "check_comparability",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_experiment:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D1",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "phase": "started",
+          "name": "extract_experiment:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D2",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_comparability",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_comparability",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            5,
+            2,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            5,
+            4,
+            3,
+            2,
+            6
+          ]
+        }
+      ],
+      "recovery": {
+        "mode": "pause",
+        "before": "verify_citations",
+        "completed": [
+          "extract_experiment:D1",
+          "extract_experiment:D2",
+          "check_evidence",
+          "check_comparability",
+          "compare_documents"
+        ],
+        "reads_before": 2,
+        "repeated": [],
+        "cursor": 19,
+        "checks": {
+          "checkpoint": true,
+          "boundary": true,
+          "status": true,
+          "cursor": true,
+          "resume": true,
+          "messages": true,
+          "reuse": true,
+          "scope": true,
+          "equivalent": true
+        }
+      }
+    },
+    {
+      "id": "R03",
+      "name": "两次补检之间重启",
+      "question": "对比参数量",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_experiment:D1",
+        "extract_experiment:D2",
+        "check_evidence",
+        "supplement_search:D1",
+        "supplement_search:D2",
+        "check_comparability",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {},
+      "contains": [
+        "未检索到"
+      ],
+      "interrupt": "restart",
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "recovery": true,
+        "answer": false,
+        "citations": false
+      },
+      "passed": false,
+      "retrieval": [],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:3",
+            "tag": "D1-1",
+            "valid": true,
+            "match": false,
+            "text": "Dataset: the Orchard corpus contains 2400 samples."
+          },
+          {
+            "key": "B:3",
+            "tag": "D2-1",
+            "valid": true,
+            "match": false,
+            "text": "Dataset: the Orchard corpus contains 2400 samples."
+          }
+        ],
+        "located": 2,
+        "correct": 0,
+        "missing": [],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 参数量 · 未检索到 / Dataset: the Orchard corpus contains 2400 samples. [D1-1] |\n| D2 · Study B | 原文摘录 · 参数量 · 未检索到 / Dataset: the Orchard corpus contains 2400 samples. [D2-1] |\n\n可比性提示 · 请核对数据集、划分、指标单位、参数口径与硬件条件。条件未确认时，不能据此判定优劣。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 15.714,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_experiment:D1",
+            "extract_experiment:D2",
+            "check_evidence",
+            "check_comparability",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        },
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_experiment:D1",
+            "extract_experiment:D2",
+            "check_evidence",
+            "supplement_search:D1",
+            "supplement_search:D2",
+            "check_comparability",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        },
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_experiment:D1",
+            "extract_experiment:D2",
+            "check_evidence",
+            "supplement_search:D1",
+            "supplement_search:D2",
+            "check_comparability",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_experiment:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_experiment:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_experiment:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "supplement_search:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "supplement_search:D1",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "phase": "started",
+          "name": "supplement_search:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "supplement_search:D2",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "phase": "started",
+          "name": "check_comparability",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_comparability",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 1
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            3,
+            2,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            3,
+            2,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "A",
+          "limit": 3,
+          "pages": [
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 3,
+          "pages": [
+            2,
+            4,
+            6
+          ]
+        }
+      ],
+      "recovery": {
+        "mode": "restart",
+        "before": "supplement_search:D2",
+        "completed": [
+          "extract_experiment:D1",
+          "extract_experiment:D2",
+          "check_evidence",
+          "supplement_search:D1"
+        ],
+        "reads_before": 3,
+        "repeated": [],
+        "cursor": 19,
+        "checks": {
+          "checkpoint": true,
+          "boundary": true,
+          "status": true,
+          "cursor": true,
+          "resume": true,
+          "messages": true,
+          "reuse": true,
+          "scope": true,
+          "equivalent": true
+        }
+      }
+    },
+    {
+      "id": "R04",
+      "name": "生成草稿后重启",
+      "question": "What was the retrieval precision?",
+      "docs": [
+        "PDF"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "planner",
+        "retrieve_passages",
+        "evidence_builder",
+        "answer_with_citations",
+        "citation_verifier"
+      ],
+      "intent": "document_qa",
+      "gold": {
+        "PDF:2": "87 percent"
+      },
+      "contains": [],
+      "interrupt": "restart",
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "recovery": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "PDF",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "PDF:2",
+            "tag": "p.2",
+            "valid": true,
+            "match": true,
+            "text": "ORCHARD STUDY / 02\n\nRetrieval quality\n\nRetrieval precision was 87 percent on the\n\nheld-out orchard logs. The reranker selected five\n\npassages per query. The lexical baseline\n\nreached 74 percent.\n\nSynthetic demonstration data / PaperQAAgent"
+          }
+        ],
+        "located": 1,
+        "correct": 1,
+        "missing": [],
+        "supported": 1,
+        "orphan": []
+      },
+      "answer": "基于当前论文中检索到的证据，可以先给出以下回答：\n\n1. 第 2 页相关片段显示：ORCHARD STUDY / 02 Retrieval quality Retrieval precision was 87 percent on the held-out orchard logs. The reranker selected five passages per query. The lexical baseline reached 74 percent. Synthetic demonstration data / PaperQAAgent [p.2]\n\n这是本地降级回答，只依据检索片段整理；配置 LLM 后可以生成更自然的综合答案。",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 6.267,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        },
+        {
+          "intent": "document_qa",
+          "steps": [
+            "planner",
+            "retrieve_passages",
+            "evidence_builder",
+            "answer_with_citations",
+            "citation_verifier"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "planner",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "planner",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "retrieve_passages",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "retrieve_passages",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "evidence_builder",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "evidence_builder",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "answer_with_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "answer_with_citations",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "citation_verifier",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "citation_verifier",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "PDF",
+          "limit": 8,
+          "pages": [
+            2,
+            6,
+            5,
+            4,
+            3,
+            1
+          ]
+        }
+      ],
+      "recovery": {
+        "mode": "restart",
+        "before": "citation_verifier",
+        "completed": [
+          "planner",
+          "retrieve_passages",
+          "evidence_builder",
+          "answer_with_citations"
+        ],
+        "reads_before": 1,
+        "repeated": [],
+        "cursor": 11,
+        "checks": {
+          "checkpoint": true,
+          "boundary": true,
+          "status": true,
+          "cursor": true,
+          "resume": true,
+          "messages": true,
+          "reuse": true,
+          "scope": true,
+          "equivalent": true
+        }
+      }
+    },
+    {
+      "id": "R05",
+      "name": "游标重订阅",
+      "question": "比较论文的方法",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_method:D1",
+        "extract_method:D2",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {
+        "A:2": "Cedar",
+        "B:2": "Maple"
+      },
+      "contains": [],
+      "interrupt": "reconnect",
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "recovery": true,
+        "answer": true,
+        "citations": true,
+        "retrieval": true
+      },
+      "passed": true,
+      "retrieval": [
+        {
+          "doc": "A",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        },
+        {
+          "doc": "B",
+          "pages": [
+            2
+          ],
+          "gold": [
+            2
+          ],
+          "recall1": 1.0,
+          "recall": 1.0,
+          "mrr": 1.0,
+          "ndcg": 1.0
+        }
+      ],
+      "evidence": {
+        "cards": [
+          {
+            "key": "A:2",
+            "tag": "D1-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Cedar architecture uses sparse routing."
+          },
+          {
+            "key": "B:2",
+            "tag": "D2-1",
+            "valid": true,
+            "match": true,
+            "text": "Method: the Maple architecture uses dense attention."
+          }
+        ],
+        "located": 2,
+        "correct": 2,
+        "missing": [],
+        "supported": 2,
+        "orphan": []
+      },
+      "answer": "| 文档 | 分析与原文依据 |\n| --- | --- |\n| D1 · Study A | 原文摘录 · 方法 · Method: the Cedar architecture uses sparse routing. [D1-1] |\n| D2 · Study B | 原文摘录 · 方法 · Method: the Maple architecture uses dense attention. [D2-1] |",
+      "abstained": false,
+      "status": "succeeded",
+      "ms": 7.022,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_method:D1",
+            "extract_method:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_method:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_method:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "compare_documents",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "compare_documents",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "verify_citations",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "verify_citations",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            6,
+            1
+          ]
+        }
+      ],
+      "recovery": {
+        "mode": "reconnect",
+        "before": "compare_documents",
+        "completed": [
+          "extract_method:D1",
+          "extract_method:D2",
+          "check_evidence"
+        ],
+        "reads_before": 2,
+        "repeated": [],
+        "cursor": 15,
+        "checks": {
+          "checkpoint": true,
+          "boundary": true,
+          "status": true,
+          "cursor": true,
+          "resume": true,
+          "messages": true,
+          "reuse": true,
+          "scope": true,
+          "equivalent": true
+        }
+      }
+    },
+    {
+      "id": "R06",
+      "name": "停止后不可续跑",
+      "question": "对比方法",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_method:D1",
+        "extract_method:D2",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {},
+      "contains": [],
+      "interrupt": "cancel",
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "recovery": true
+      },
+      "passed": true,
+      "retrieval": [],
+      "evidence": {
+        "cards": [],
+        "located": 0,
+        "correct": 0,
+        "missing": [],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "",
+      "abstained": null,
+      "status": "cancelled",
+      "ms": 5.75,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_method:D1",
+            "extract_method:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_method:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_method:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D2",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            6,
+            1
+          ]
+        }
+      ],
+      "recovery": {
+        "mode": "cancel",
+        "before": "compare_documents",
+        "completed": [
+          "extract_method:D1",
+          "extract_method:D2",
+          "check_evidence"
+        ],
+        "reads_before": 2,
+        "repeated": [],
+        "cursor": 15,
+        "checks": {
+          "checkpoint": true,
+          "boundary": true,
+          "status": true,
+          "cursor": true,
+          "resume": true,
+          "messages": true,
+          "reuse": true,
+          "scope": true
+        }
+      }
+    },
+    {
+      "id": "R07",
+      "name": "文档已变更拒绝续跑",
+      "question": "比较方法",
+      "docs": [
+        "A",
+        "B"
+      ],
+      "previous": null,
+      "source": "local",
+      "simulated_calls": 0,
+      "expected": [
+        "extract_method:D1",
+        "extract_method:D2",
+        "check_evidence",
+        "compare_documents",
+        "verify_citations"
+      ],
+      "intent": "document_comparison",
+      "gold": {},
+      "contains": [],
+      "interrupt": "stale",
+      "checks": {
+        "plan": true,
+        "tools": true,
+        "recovery": true
+      },
+      "passed": true,
+      "retrieval": [],
+      "evidence": {
+        "cards": [],
+        "located": 0,
+        "correct": 0,
+        "missing": [],
+        "supported": 0,
+        "orphan": []
+      },
+      "answer": "",
+      "abstained": null,
+      "status": "failed",
+      "ms": 7.695,
+      "error": null,
+      "plans": [
+        {
+          "intent": "document_comparison",
+          "steps": [
+            "extract_method:D1",
+            "extract_method:D2",
+            "check_evidence",
+            "compare_documents",
+            "verify_citations"
+          ],
+          "source": "local"
+        }
+      ],
+      "tools": [
+        {
+          "phase": "started",
+          "name": "extract_method:D1",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D1",
+          "ok": true,
+          "ms": 0
+        },
+        {
+          "phase": "started",
+          "name": "extract_method:D2",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "extract_method:D2",
+          "ok": true,
+          "ms": 1
+        },
+        {
+          "phase": "started",
+          "name": "check_evidence",
+          "ok": null,
+          "ms": null
+        },
+        {
+          "phase": "finished",
+          "name": "check_evidence",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "reads": [
+        {
+          "doc": "A",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "doc": "B",
+          "limit": 5,
+          "pages": [
+            2,
+            5,
+            4,
+            6,
+            1
+          ]
+        }
+      ],
+      "recovery": {
+        "mode": "stale",
+        "before": "compare_documents",
+        "completed": [
+          "extract_method:D1",
+          "extract_method:D2",
+          "check_evidence"
+        ],
+        "reads_before": 2,
+        "repeated": [],
+        "cursor": 15,
+        "checks": {
+          "checkpoint": true,
+          "boundary": true,
+          "status": true,
+          "cursor": true,
+          "resume": true,
+          "messages": true,
+          "reuse": true,
+          "scope": true
+        }
+      }
+    }
+  ]
+}

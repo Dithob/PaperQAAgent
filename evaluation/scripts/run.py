@@ -1,4 +1,5 @@
 """Deterministic offline ranking ablation and full Agent assessment on a synthetic PDF."""
+import argparse
 import asyncio
 import json
 import statistics
@@ -24,7 +25,7 @@ def ms(start):
     return round((perf_counter() - start) * 1000, 3)
 
 
-async def evaluate(name):
+async def evaluate(name, output_dir):
     settings = Settings(_env_file=None, embedding_provider="hash", embedding_dimensions=1024,
                         storage_backend="memory", llm_api_key=None, openai_api_key=None,
                         paper_storage_dir=".tmp/evaluation")
@@ -79,13 +80,16 @@ async def evaluate(name):
                    correct_rejections=sum(r["abstained"] for r in negative),
                    false_rejections=sum(r["abstained"] for r in valid))
     print(summary)
-    out = ROOT / f"evaluation/results/{name}.json"
-    out.parent.mkdir(exist_ok=True)
+    out = output_dir / f"{name}.json"
+    out.parent.mkdir(exist_ok=True, parents=True)
     out.write_text(json.dumps(dict(summary=summary, verification=checks, queries=rows),
                               ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 
 if __name__ == "__main__":
-    with patch("app.services.paper_agent.offline_evidence", lambda question, chunks: chunks):
-        asyncio.run(evaluate("before-filter"))
-    asyncio.run(evaluate("offline"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=ROOT / ".tmp/agent-ablation")
+    args = parser.parse_args()
+    with patch("app.agent.single_document.offline_evidence", lambda question, chunks: chunks):
+        asyncio.run(evaluate("before-filter", args.output_dir))
+    asyncio.run(evaluate("offline", args.output_dir))
