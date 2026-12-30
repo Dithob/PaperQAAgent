@@ -19,6 +19,7 @@ import type { CSSProperties } from "react";
 import { pdfFileUrl } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import type { BoundingBox, PaperDetail } from "../lib/types";
+import { FormatPepperBadge } from "./PurperLogo";
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 3;
@@ -29,6 +30,7 @@ type Props = {
   pageNumber: number;
   setPageNumber: (page: number) => void;
   paper: PaperDetail | null;
+  citedPages?: number[];
   activeCitation?: {
     chunkId?: string;
     pageNumber: number;
@@ -36,8 +38,14 @@ type Props = {
   } | null;
 };
 
-export function PdfReader({ paper, activeCitation, pageNumber: requestedPage, setPageNumber }: Props) {
-  const { t } = useI18n();
+export function PdfReader({
+  paper,
+  citedPages = [],
+  activeCitation,
+  pageNumber: requestedPage,
+  setPageNumber,
+}: Props) {
+  const { locale, t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -75,7 +83,6 @@ export function PdfReader({ paper, activeCitation, pageNumber: requestedPage, se
           import.meta.url
         ).toString();
         if (cancelled) return;
-        // Read the selected local File directly to avoid a redundant HTTP download.
         const source = localFile ? { data: await localFile.arrayBuffer() } : { url: fileUrl! };
         if (cancelled) return;
         loading = pdfjs.getDocument(source);
@@ -120,9 +127,6 @@ export function PdfReader({ paper, activeCitation, pageNumber: requestedPage, se
       const pixelWidth = Math.floor(nextViewport.width * ratio);
       const pixelHeight = Math.floor(nextViewport.height * ratio);
 
-      // Render into an offscreen buffer first so the visible canvas never
-      // flashes white while turning pages or zooming, and its width updates
-      // atomically with the painted pixels.
       const offscreen = document.createElement("canvas");
       offscreen.width = pixelWidth;
       offscreen.height = pixelHeight;
@@ -177,7 +181,6 @@ export function PdfReader({ paper, activeCitation, pageNumber: requestedPage, se
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || !baseSize.width || !baseSize.height || fitMode === "manual") return;
-    // The content box excludes padding and scrollbars. Hidden tabs report zero.
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       if (!width || !height) return;
@@ -201,7 +204,6 @@ export function PdfReader({ paper, activeCitation, pageNumber: requestedPage, se
     return toHighlight(activeCitation.bbox, viewport);
   }, [activeCitation, pageNumber, viewport]);
 
-  // Smoothly scroll the highlighted evidence region into view when selected.
   useEffect(() => {
     if (!highlight || !stageRef.current) return;
     const stage = stageRef.current;
@@ -229,7 +231,7 @@ export function PdfReader({ paper, activeCitation, pageNumber: requestedPage, se
 
   if (!paper) {
     return (
-      <main className="pane">
+      <main className="pane reader-pane">
         <div className="empty-state">
           <div className="empty-state-card">
             <div className="empty-state-icon">
@@ -245,7 +247,7 @@ export function PdfReader({ paper, activeCitation, pageNumber: requestedPage, se
 
   if (!fileUrl && !localFile) {
     return (
-      <main className="pane">
+      <main className="pane reader-pane">
         <div className="empty-state">
           <div className="empty-state-card">
             <div className="empty-state-icon">
@@ -265,13 +267,20 @@ export function PdfReader({ paper, activeCitation, pageNumber: requestedPage, se
     "--total-scale-factor": scale,
   } as CSSProperties;
 
+  const validCitedPages = citedPages
+    .filter((p) => p >= 1 && (!pageCount || p <= pageCount))
+    .sort((a, b) => a - b)
+    .slice(0, 5);
+  const showHeatStrip = validCitedPages.length > 1;
+
   return (
-    <main className="pane">
+    <main className="pane reader-pane">
       <div className="viewer-shell">
         <div className="viewer-toolbar">
           <div className="viewer-title-group">
+            <FormatPepperBadge format="pdf" />
             <div className="viewer-title" title={paper.title}>
-              {paper.title}
+              {locale === "zh" ? "BBox 原位画布" : "BBox Canvas"}
             </div>
             {highlight ? (
               <span className="inline-citation-btn" style={{ cursor: "default" }}>
@@ -282,6 +291,21 @@ export function PdfReader({ paper, activeCitation, pageNumber: requestedPage, se
           </div>
 
           <div className="viewer-controls">
+            {showHeatStrip ? (
+              <div className="cited-heat-strip">
+                {validCitedPages.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className={`cited-heat-btn ${p === pageNumber ? "active" : ""}`}
+                    onClick={() => setPageNumber(p)}
+                  >
+                    p.{p}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
             <div className="toolbar-group">
               <button
                 type="button"

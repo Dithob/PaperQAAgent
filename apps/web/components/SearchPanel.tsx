@@ -2,23 +2,37 @@
 
 import {
   BookOpen,
+  ChevronDown,
+  ChevronUp,
   Download,
   FileCheck2,
-  FileText,
   FolderClock,
   Loader2,
+  Plus,
   Search,
+  Target,
   Upload,
   X,
 } from "lucide-react";
 import { DragEvent, FormEvent, useRef, useState } from "react";
 import { importPaper, searchPapers, uploadPaper } from "../lib/api";
 import { formatParseStatus, useI18n } from "../lib/i18n";
-import type { PaperDetail, PaperSearchResult, SourceStatus } from "../lib/types";
+import type { Citation, PaperDetail, PaperSearchResult, SourceStatus } from "../lib/types";
+import { ProjectPanel } from "./ProjectPanel";
+import type { Projects } from "../lib/useProjects";
+import { FormatPepperBadge, PepperIcon } from "./PurperLogo";
+
+const MULTI_FORMAT_ACCEPT =
+  ".pdf,.docx,.md,.markdown,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown,text/plain";
 
 type Props = {
+  workspace: Projects;
+  onPreview: (id: string) => void;
   selectedPaper: PaperDetail | null;
   recentPapers: PaperDetail[];
+  citations?: Citation[];
+  activeCitationId?: string | null;
+  onCitationSelected?: (citation: Citation) => void;
   onPaperSelected: (paper: PaperDetail) => void;
   onNotice: (message: string, tone?: "error") => void;
 };
@@ -29,8 +43,18 @@ const QUICK_QUERIES = [
   "scientific document QA",
 ];
 
-export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNotice }: Props) {
-  const { t } = useI18n();
+export function SearchPanel({
+  workspace,
+  onPreview,
+  selectedPaper,
+  recentPapers,
+  citations = [],
+  activeCitationId = null,
+  onCitationSelected,
+  onPaperSelected,
+  onNotice,
+}: Props) {
+  const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("all");
   const [yearFrom, setYearFrom] = useState("");
@@ -43,6 +67,7 @@ export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNo
   const [uploading, setUploading] = useState(false);
   const [uploadTitle, setUploadTitle] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [showUploadOptions, setShowUploadOptions] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const searchRequest = useRef(0);
@@ -100,6 +125,7 @@ export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNo
   function pickFile(file: File | null | undefined) {
     if (!file) return;
     setSelectedFile(file);
+    setShowUploadOptions(true);
   }
 
   function clearSelectedFile() {
@@ -110,6 +136,10 @@ export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNo
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragOver(false);
+    if (workspace.project && event.dataTransfer.files.length > 1) {
+      void workspace.uploadBatch(Array.from(event.dataTransfer.files), locale === "zh");
+      return;
+    }
     const file = event.dataTransfer.files?.[0];
     if (file) pickFile(file);
   }
@@ -131,6 +161,7 @@ export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNo
       onPaperSelected(paper);
       setUploadTitle("");
       clearSelectedFile();
+      setShowUploadOptions(false);
       onNotice(t.uploadedReadyNotice);
     } catch (error) {
       onNotice(error instanceof Error ? error.message : "Upload failed.", "error");
@@ -139,28 +170,48 @@ export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNo
     }
   }
 
+  const expandIngestForm = Boolean(selectedFile) || showUploadOptions;
+
   return (
-    <aside className="pane">
+    <aside className="pane folio-rail-pane">
       <div className="pane-scroll">
         <div className="pane-inner">
-          {/* 1. Local PDF Upload Card */}
-          <section className="panel-card">
-            <div className="section-header">
-              <p className="section-title">
-                <Upload size={13} />
+          {/* 1. Compact Archival Purper Ingest Ticket */}
+          <ProjectPanel workspace={workspace} preview={onPreview} />
+          <section className="rail-section">
+            <div className="rail-shelf-header">
+              <span className="section-title">
+                <PepperIcon size={12} tone="purper" />
                 {t.uploadSectionTitle}
-              </p>
+              </span>
+              <button
+                type="button"
+                className="rail-micro-toggle"
+                onClick={() => setShowUploadOptions((prev) => !prev)}
+              >
+                {expandIngestForm ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                <span>{locale === "zh" ? "标题选项" : "Options"}</span>
+              </button>
             </div>
+
             <form className="qa-form" onSubmit={handleUpload}>
               <input
                 ref={fileRef}
                 type="file"
-                accept="application/pdf,.pdf"
+                accept={MULTI_FORMAT_ACCEPT}
                 hidden
-                onChange={(event) => pickFile(event.target.files?.[0])}
+                multiple={Boolean(workspace.project)}
+                disabled={workspace.busy}
+                onChange={(event) => {
+                  const batch = Array.from(event.target.files || []);
+                  if (workspace.project && batch.length > 1) {
+                    clearSelectedFile();
+                    void workspace.uploadBatch(batch, locale === "zh");
+                  } else pickFile(batch[0]);
+                }}
               />
               <div
-                className={`dropzone ${dragOver ? "drag-over" : ""}`}
+                className={`dropzone compact-ticket ${dragOver ? "drag-over" : ""}`}
                 role="button"
                 tabIndex={0}
                 onClick={() => fileRef.current?.click()}
@@ -177,11 +228,21 @@ export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNo
                 onDragLeave={() => setDragOver(false)}
                 onDrop={handleDrop}
               >
-                <div className="dropzone-icon">
-                  <FileText size={16} />
+                <div className="ticket-top-row">
+                  <span className="ticket-plus-badge" aria-hidden="true">
+                    <Plus size={14} />
+                  </span>
+                  <div className="ticket-copy">
+                    <div className="dropzone-title">{t.uploadDropTitle}</div>
+                    <div className="dropzone-hint">{t.uploadDropHint}</div>
+                  </div>
                 </div>
-                <div className="dropzone-title">{t.uploadDropTitle}</div>
-                <div className="dropzone-hint">{t.uploadDropHint}</div>
+                <div className="dropzone-formats">
+                  <FormatPepperBadge format="pdf" />
+                  <FormatPepperBadge format="docx" />
+                  <FormatPepperBadge format="markdown" />
+                  <FormatPepperBadge format="txt" />
+                </div>
               </div>
 
               {selectedFile ? (
@@ -201,48 +262,63 @@ export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNo
                 </div>
               ) : null}
 
-              <input
-                className="field"
-                value={uploadTitle}
-                onChange={(event) => setUploadTitle(event.target.value)}
-                placeholder={t.uploadOptionalTitle}
-              />
-              <button className="primary-button" disabled={uploading}>
-                {uploading ? <Loader2 size={15} className="spin" /> : <Upload size={15} />}
-                {uploading ? t.uploadButtonBusy : t.uploadButton}
-              </button>
+              {expandIngestForm ? (
+                <div className="ingest-expand-controls">
+                  <input
+                    className="field"
+                    value={uploadTitle}
+                    onChange={(event) => setUploadTitle(event.target.value)}
+                    placeholder={t.uploadOptionalTitle}
+                  />
+                  <button className="primary-button" disabled={uploading}>
+                    {uploading ? <Loader2 size={15} className="spin" /> : <Upload size={15} />}
+                    {uploading ? t.uploadButtonBusy : t.uploadButton}
+                  </button>
+                </div>
+              ) : null}
             </form>
           </section>
 
-          {/* 2. Session Papers Switcher */}
-          {recentPapers.length > 0 ? (
-            <section className="panel-card">
-              <div className="section-header">
+          {/* 2. Session Folio Stack with Left Format Spines */}
+          {!workspace.project && recentPapers.length > 0 ? (
+            <section className="rail-section">
+              <div className="rail-shelf-header">
                 <p className="section-title">
-                  <FolderClock size={13} />
+                  <FolderClock size={12} />
                   {t.recentPapersTitle}
                 </p>
-                <span className="pill neutral">{recentPapers.length}</span>
+                <span className="pill">{recentPapers.length}</span>
               </div>
               <div className="recent-papers-list">
                 {recentPapers.map((item) => {
                   const isCurrent = selectedPaper?.id === item.id;
+                  const fmt = item.doc_format || "pdf";
                   return (
                     <button
                       type="button"
                       key={item.id}
+                      data-format={fmt}
                       className={`recent-paper-item ${isCurrent ? "active" : ""}`}
                       onClick={() => onPaperSelected(item)}
                     >
                       <div className="recent-paper-top">
-                        <span className="recent-paper-title" title={item.title}>
-                          {item.title}
-                        </span>
-                        {isCurrent ? <span className="pill">{t.currentBadge}</span> : null}
+                        <FormatPepperBadge format={fmt} />
+                        {isCurrent ? (
+                          <span className="folio-active-dot">{t.currentBadge}</span>
+                        ) : null}
                       </div>
-                      <div className="paper-meta">
-                        {(item.pages || []).length} {t.pagesUnit} · {item.chunks_count || 0} {t.chunksUnit} ·{" "}
-                        {formatParseStatus(item.parse_status, t)}
+                      <div className="recent-paper-title" title={item.title}>
+                        {item.title}
+                      </div>
+                      <div className="paper-meta mono-meta">
+                        <span>
+                          {(item.pages || []).length}{" "}
+                          {fmt === "pdf" ? t.pagesUnit : t.sectionsUnit} ·{" "}
+                          {item.chunks_count || 0} {t.chunksUnit}
+                        </span>
+                        <span className="calyx-ready-text">
+                          ● {formatParseStatus(item.parse_status, t)}
+                        </span>
                       </div>
                     </button>
                   );
@@ -251,11 +327,47 @@ export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNo
             </section>
           ) : null}
 
-          {/* 3. Multi-Source Academic Search */}
-          <section className="panel-card">
-            <div className="section-header">
+          {/* 3. Cited Anchors Map (Book-Edge Provenance Index) */}
+          {(workspace.project || selectedPaper) && citations.length > 0 && onCitationSelected ? (
+            <section className="rail-section">
+              <div className="rail-shelf-header">
+                <p className="section-title">
+                  <Target size={12} />
+                  {locale === "zh" ? "卷内命中锚点" : "Cited Anchors"}
+                </p>
+                <span className="pill neutral">{citations.length}</span>
+              </div>
+              <div className="anchor-map-list">
+                {citations.map((c) => {
+                  const active = activeCitationId === c.chunk_id;
+                  const tag =
+                    c.locator && c.locator.kind !== "pdf_bbox"
+                      ? c.locator.label
+                      : `p.${c.page_number}`;
+                  return (
+                    <button
+                      type="button"
+                      key={c.chunk_id}
+                      className={`anchor-map-item ${active ? "active" : ""}`}
+                      onClick={() => onCitationSelected(c)}
+                    >
+                      <span className="anchor-map-tag" title={c.document_title || undefined}>{c.document_index ? "D" + c.document_index + " · " : ""}{tag}</span>
+                      <span className="anchor-map-snippet">{trim(c.text, 48)}</span>
+                      {typeof c.score === "number" ? (
+                        <span className="anchor-map-score">{c.score.toFixed(2)}</span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
+          {/* 4. Multi-Source Academic Discovery Ledger */}
+          <section className="rail-section rail-search-card">
+            <div className="rail-shelf-header">
               <p className="section-title">
-                <BookOpen size={13} />
+                <BookOpen size={12} />
                 {t.searchSectionTitle}
               </p>
             </div>
@@ -273,7 +385,7 @@ export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNo
                   aria-label="Search papers"
                   disabled={searching || query.trim().length < 2}
                 >
-                  {searching ? <Loader2 size={16} className="spin" /> : <Search size={16} />}
+                  {searching ? <Loader2 size={15} className="spin" /> : <Search size={15} />}
                 </button>
               </div>
 
@@ -364,7 +476,7 @@ export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNo
                           .join(" · ")}
                       </div>
                       {result.abstract ? (
-                        <div className="small-muted">{trim(result.abstract, 190)}</div>
+                        <div className="small-muted">{trim(result.abstract, 180)}</div>
                       ) : null}
                       <div className="source-pills">
                         {(result.sources || []).map((item) => (
@@ -386,9 +498,9 @@ export function SearchPanel({ selectedPaper, recentPapers, onPaperSelected, onNo
                         disabled={Boolean(importingKey)}
                       >
                         {isImporting ? (
-                          <Loader2 size={15} className="spin" />
+                          <Loader2 size={14} className="spin" />
                         ) : (
-                          <Download size={15} />
+                          <Download size={14} />
                         )}
                         {isImporting ? t.importingButton : t.importButton}
                       </button>

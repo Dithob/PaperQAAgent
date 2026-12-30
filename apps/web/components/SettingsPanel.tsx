@@ -8,17 +8,16 @@ import {
   KeyRound,
   Loader2,
   RotateCcw,
-  Settings,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getLlmProviderTemplates, testLlmConfig } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import type { LLMConfig, LLMProviderId, LLMProviderTemplate } from "../lib/types";
+import { PurperMark } from "./PurperLogo";
 
 const STORAGE_KEY = "qaagent.llmConfig.v1";
-const PERSIST_KEYS = process.env.NEXT_PUBLIC_PERSIST_LLM_KEYS === "true";
+const REMEMBER_KEY_DEFAULT = process.env.NEXT_PUBLIC_PERSIST_LLM_KEYS === "true";
 const CUSTOM_MODEL_SENTINEL = "__custom_model__";
 
 type Props = {
@@ -33,6 +32,8 @@ export function SettingsPanel({ open, activeConfig, onClose, onConfigChange, onN
   const { t } = useI18n();
   const [templates, setTemplates] = useState<LLMProviderTemplate[]>([]);
   const [config, setConfig] = useState<LLMConfig | null>(null);
+  const [rememberKey, setRememberKey] = useState(REMEMBER_KEY_DEFAULT);
+  const [storageError, setStorageError] = useState(false);
   const [customModelMode, setCustomModelMode] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -40,30 +41,32 @@ export function SettingsPanel({ open, activeConfig, onClose, onConfigChange, onN
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   useEffect(() => {
-    const saved = loadSavedConfig();
+    let cancelled = false;
     getLlmProviderTemplates()
       .then((items) => {
+        if (cancelled) return;
         setTemplates(items);
-        if (!saved && items[0]) {
-          const initial = configFromTemplate(items[0]);
-          setConfig(initial);
-          onConfigChange(null);
-        } else if (saved) {
-          setConfig(saved);
-          const matchedTemplate = items.find((item) => item.id === saved.provider);
-          if (
-            matchedTemplate &&
-            saved.model &&
-            !matchedTemplate.models.some((m) => m.id === saved.model)
-          ) {
-            setCustomModelMode(true);
+        if (!items[0]) return;
+        try {
+          const saved = loadSavedConfig();
+          const matched = items.find((item) => item.id === saved?.config.provider);
+          if (saved && matched) {
+            setRememberKey(saved.rememberKey);
+            setCustomModelMode(!matched.models.some((model) => model.id === saved.config.model));
+            setConfig(saved.config);
+            onConfigChange(isUsable(saved.config, items) ? saved.config : null);
+            return;
           }
-          onConfigChange(isUsable(saved, items) ? saved : null);
+        } catch {
+          setStorageError(true);
         }
+        setConfig(configFromTemplate(items[0]));
+        onConfigChange(null);
       })
-      .catch((error) =>
-        onNotice(error instanceof Error ? error.message : "Failed to load LLM providers.")
-      );
+      .catch((error) => {
+        if (!cancelled) onNotice(error instanceof Error ? error.message : "Failed to load LLM providers.");
+      });
+    return () => { cancelled = true; };
   }, [onConfigChange, onNotice]);
 
   const invalidateTest = useCallback(() => {
@@ -98,17 +101,26 @@ export function SettingsPanel({ open, activeConfig, onClose, onConfigChange, onN
   );
   const showCustomInput = customModelMode || !isPresetModel;
 
-  function updateConfig(next: LLMConfig) {
+  function persistConfig(next: LLMConfig | null, remember: boolean) {
+    setRememberKey(remember);
+    try {
+      if (next) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          ...next, api_key: remember ? next.api_key : "", rememberKey: remember,
+        }));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }
+
+  function updateConfig(next: LLMConfig, remember = rememberKey) {
     setConfig(next);
     invalidateTest();
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(PERSIST_KEYS ? next : { ...next, api_key: "" })
-      );
-    } catch {
-      // Ignore localStorage quota/access errors.
-    }
+    persistConfig(next, remember);
     onConfigChange(isUsable(next, templates) ? next : null);
   }
 
@@ -117,7 +129,7 @@ export function SettingsPanel({ open, activeConfig, onClose, onConfigChange, onN
     if (!nextTemplate) return;
     setShowApiKey(false);
     setCustomModelMode(false);
-    updateConfig(configFromTemplate(nextTemplate));
+    updateConfig(configFromTemplate(nextTemplate), REMEMBER_KEY_DEFAULT);
   }
 
   function handlePresetSelect(value: string) {
@@ -137,11 +149,7 @@ export function SettingsPanel({ open, activeConfig, onClose, onConfigChange, onN
     invalidateTest();
     const reset = configFromTemplate(templates[0]);
     setConfig(reset);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignore storage errors.
-    }
+    persistConfig(null, REMEMBER_KEY_DEFAULT);
     onConfigChange(null);
     onNotice(t.resetConfigNotice);
   }
@@ -184,7 +192,7 @@ export function SettingsPanel({ open, activeConfig, onClose, onConfigChange, onN
           <div>
             <div className="brand">
               <div className="brand-mark">
-                <Settings size={16} />
+                <PurperMark size={28} />
               </div>
               <span>{t.settingsTitle}</span>
             </div>
@@ -294,8 +302,16 @@ export function SettingsPanel({ open, activeConfig, onClose, onConfigChange, onN
             </label>
 
             <div className="privacy-banner">
-              <ShieldCheck size={16} style={{ flex: "0 0 auto", color: "var(--accent)", marginTop: 1 }} />
-              <span>{PERSIST_KEYS ? t.privacyNotePersisted : t.privacyNote}</span>
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={rememberKey}
+                  onChange={(event) => persistConfig(config, event.target.checked)}
+                />
+                {t.rememberApiKey}
+              </label>
+              <span>{rememberKey ? t.privacyNotePersisted : t.privacyNote}</span>
+              {storageError && <strong role="alert">{t.storageError}</strong>}
             </div>
 
             <div className="control-grid">
@@ -368,7 +384,7 @@ export function SettingsPanel({ open, activeConfig, onClose, onConfigChange, onN
                 {testing ? t.testingButton : t.testButton}
               </button>
 
-              {usable ? (
+              {usable || rememberKey || storageError ? (
                 <button
                   type="button"
                   className="secondary-button"
@@ -417,17 +433,16 @@ function isUsable(config: LLMConfig, templates: LLMProviderTemplate[]) {
   return true;
 }
 
-function loadSavedConfig(): LLMConfig | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const saved = JSON.parse(raw) as LLMConfig;
-    if (PERSIST_KEYS) return saved;
-    const sanitized = { ...saved, api_key: "" };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
-    return sanitized;
-  } catch {
-    return null;
+function loadSavedConfig() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return null;
+  // Older entries used only the build-time default. Keep the preference out of API requests.
+  const { rememberKey = REMEMBER_KEY_DEFAULT, ...config } = JSON.parse(raw) as
+    LLMConfig & { rememberKey?: boolean };
+  if (!config.options || typeof config.model !== "string") return null;
+  if (rememberKey !== true && config.api_key) {
+    config.api_key = "";
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...config, rememberKey: false }));
   }
+  return { config, rememberKey: rememberKey === true };
 }

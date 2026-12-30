@@ -150,6 +150,227 @@ async function checkWorkspace(page, capture) {
   assert.equal(await find(".page-jump-btn").innerText(), "5 / 6");
   await capture("page-bounds");
   console.log("PASS user text, collapsed reader, page bounds and previous page");
+
+  await find(".lang-switch").click();
+  await find('html[lang="zh-CN"]').waitFor();
+  await ask("第一个具体是什么？");
+  const followUp = find("article.assistant").last();
+  await followUp.locator(".run-focus").waitFor();
+  await followUp.locator("summary").click();
+  assert.equal(await followUp.locator(".run-step.succeeded").count(), 5);
+  await followUp.locator("summary").evaluate(el => el.scrollIntoView({ block: "center" }));
+  await capture("run-progress");
+  await followUp.locator(".format-previous").click();
+  await find(".answer-table .inline-citation-btn").first().click();
+  await find(".highlight").waitFor();
+  assert.equal(await find("article.assistant").last().locator(".run-step").count(), 1);
+  assert.ok(await find("article.user").evaluateAll((items) =>
+    items.every(item => item.scrollHeight <= item.clientHeight + 1)));
+  await capture("follow-up");
+  await find('.agent-composer input[type=file]').setInputFiles(
+    path.resolve(__dirname, "../examples/papers/experiment-notes.md")
+  );
+  await find(".starter-chip").first().waitFor();
+  await find(".recent-paper-item").last().click();
+  await find(".answer-table").waitFor();
+  const preservedSession = await select.inputValue();
+  await input.fill("unsent draft");
+  const preview = find(".reader-preview-bar select");
+  const sourceId = await preview.inputValue();
+  await preview.selectOption({ index: 1 });
+  assert.notEqual(await preview.inputValue(), sourceId);
+  assert.equal(await input.inputValue(), "unsent draft");
+  assert.equal(await select.inputValue(), preservedSession);
+  await find(".answer-table .inline-citation-btn").first().click();
+  await find(".highlight").waitFor();
+  assert.equal(await preview.inputValue(), sourceId);
+  assert.equal(await input.inputValue(), "unsent draft");
+  await capture("reader-preview");
+  console.log("PASS follow-up, table, reader preview, draft and citation return");
+
+  await find(".lang-switch").click();
+  await find('html[lang="en"]').waitFor();
+  const stream = "**/chat/stream";
+  const hold = Promise.withResolvers();
+  await page.route(stream, route => hold.resolve(route), { times: 1 });
+  await input.fill("Cancel this request");
+  await find(".send-button").click();
+  const pending = await hold.promise;
+  await find(".agent-composer .danger-button").click();
+  await input.waitFor();
+  await find(".composer-input:enabled").waitFor();
+  await pending.abort().catch(() => {});
+  assert.match(await find("article.assistant").last().innerText(), /Generation stopped/);
+
+  const partial = [
+    { event: "plan_created", payload: { steps: ["retrieve_passages", "citation_verifier"] } },
+    { event: "tool_started", payload: { name: "retrieve_passages" } },
+    { event: "token", payload: { delta: "Unverified draft" } },
+  ].map(event => "data: " + JSON.stringify(event) + "\r\n\r\n").join("");
+  await page.route(stream, route => route.fulfill({
+    contentType: "text/event-stream", body: partial,
+  }), { times: 1 });
+  await ask("Interrupted request");
+  const interrupted = find("article.assistant").last();
+  assert.match(await interrupted.innerText(), /stream closed before a final answer/);
+  assert.equal(await interrupted.locator(".run-step.running").count(), 0);
+  assert.equal(await interrupted.locator(".run-step.failed").count(), 1);
+  assert.equal(await interrupted.locator(".run-step.skipped").count(), 1);
+  console.log("PASS stop generation and incomplete SSE without a final answer");
+}
+
+async function checkProjects(page, capture) {
+  const find = selector => page.locator(selector);
+  const ask = async question => {
+    const count = await find("article.assistant").count();
+    await find(".composer-input").fill(question);
+    await find(".send-button").click();
+    await find("article.assistant").nth(count).locator(".comparison-table").waitFor();
+    await find(".composer-input:enabled").waitFor();
+  };
+  await find(".lang-switch").click();
+  await find(".create-project").click();
+  await find(".project-create input").fill("多文档研究");
+  await find(".project-create button").click();
+  await find(".add-project-document").filter({hasText:"field-study"}).first().click();
+  await find(".project-entry").first().waitFor();
+  await find(".project-available summary").click();
+  await find(".add-project-document").filter({hasText:"experiment-notes"}).first().click();
+  await find(".project-scope span").nth(1).waitFor();
+  const fs = require("node:fs");
+  await find(".agent-composer input[type=file]").setInputFiles({
+    name: "orchard-replica.pdf", mimeType: "application/pdf",
+    buffer: fs.readFileSync(path.resolve(__dirname, "../examples/papers/field-study.pdf"))
+  });
+  await find(".project-scope span").nth(2).waitFor();
+  // Pause delivery after a real tool_started frame, even when local retrieval
+  // finishes before the browser's next paint. Release the untouched remainder.
+  await page.evaluate(() => {
+    const original = window.fetch;
+    const pause = Promise.withResolvers();
+    window.resumeResearch = pause.resolve;
+    window.fetch = async (...args) => {
+      if (!String(args[0]).includes("/chat/stream")) return original(...args);
+      window.fetch = original;
+      const response = await original(...args);
+      const decoder = new TextDecoder();
+      const encoder = new TextEncoder();
+      let buffer = "";
+      let released = false;
+      const stream = new TransformStream({
+        async transform(chunk, controller) {
+          if (released) return controller.enqueue(chunk);
+          buffer += decoder.decode(chunk, {stream:true});
+          const index = buffer.indexOf("event: tool_started");
+          const end = buffer.indexOf("\n\n", index);
+          if (index < 0 || end < 0) return;
+          controller.enqueue(encoder.encode(buffer.slice(0,end+2)));
+          await pause.promise;
+          controller.enqueue(encoder.encode(buffer.slice(end+2) + decoder.decode()));
+          released = true;
+        },
+        flush(controller) {
+          if (!released) controller.enqueue(encoder.encode(buffer + decoder.decode()));
+        },
+      });
+      return new Response(response.body.pipeThrough(stream), {headers: response.headers});
+    };
+  });
+  const planned = find(".research-plan").first();
+  await find(".composer-input").fill("对比三篇论文的 retrieval precision 和实验结果");
+  await find(".send-button").click();
+  await planned.locator(".run-step.running").waitFor();
+  assert.equal(await planned.locator(".run-step.waiting").count(), 6);
+  assert.equal(await planned.locator("progress").getAttribute("value"), "0");
+  assert.equal(await find(".notice-pill.tone-error").count(), 0);
+  await capture("research-live");
+  await page.evaluate(() => window.resumeResearch());
+  await find(".composer-input:enabled").waitFor();
+  await planned.locator("summary").click();
+  await planned.locator(".succeeded[data-tool=verify_citations]").waitFor();
+  assert.equal(await planned.locator(".run-step.running").count(), 0);
+  assert.equal(await planned.locator("[data-tool=extract_experiment]").count(), 3);
+  await planned.scrollIntoViewIfNeeded();
+  await capture("research-plan");
+  await planned.locator("summary").click();
+  console.log("PASS live plan, waiting tasks, document tools, progress and final verification");
+  const table = find(".comparison-table").first();
+  assert.equal(await table.locator("tbody tr").count(), 3);
+  const session = await find(".session-select").inputValue();
+  assert.ok(session);
+  const button = i => table.locator("tbody tr").nth(i).locator(".inline-citation-btn").first();
+  const id = async i => button(i).getAttribute("data-source");
+  const reader = find(".reader-preview-bar select");
+  await find(".composer-input").fill("保留的草稿");
+  for (const i of [0, 2, 1, 0]) {
+    await button(i).click();
+    await page.waitForFunction(id => document.querySelector(".reader-preview-bar select").value === id, await id(i));
+    if (i === 1) await find(".struct-line-row.highlighted").first().waitFor();
+    else await find(".highlight").waitFor();
+    assert.equal(await find(".session-select").inputValue(), session);
+    assert.equal(await find(".composer-input").inputValue(), "保留的草稿");
+  }
+  assert.notEqual(await id(0), await id(2));
+  await table.scrollIntoViewIfNeeded();
+  await capture("project-comparison");
+  await ask("第三篇和第一篇的精度有什么差异？");
+  const rows = find(".comparison-table").last().locator("tbody tr");
+  assert.equal(await rows.count(), 2);
+  assert.match(await rows.nth(1).innerText(), /D3/);
+  await ask("那前者的实验结果呢？");
+  assert.equal(await rows.count(), 1);
+  assert.match(await rows.first().innerText(), /D3/);
+  assert.equal(await reader.inputValue(), await id(0));
+  await page.reload({waitUntil:"networkidle"});
+  await find(".comparison-table").nth(2).waitFor();
+  assert.equal(await find(".session-select").inputValue(), session);
+  assert.equal(await find(".project-entry input:checked").count(), 3);
+  await page.setViewportSize({width:390,height:844});
+  await button(1).click();
+  await find(".struct-line-row.highlighted").first().waitFor();
+  assert.equal(await find(".main-grid").getAttribute("data-mobile-pane"),"reader");
+  await find(".mobile-pane-tab").nth(1).click();
+  assert.equal(await find(".session-select").inputValue(),session);
+  await capture("project-mobile");
+  await page.setViewportSize({width:1500,height:900});
+  await find(".new-chat-btn").click();
+  await find(".agent-composer input[type=file]").setInputFiles([
+    { name: "metrics-a.txt", mimeType: "text/plain", buffer: Buffer.from("Accuracy was 78 percent on the dev split.") },
+    { name: "metrics-b.txt", mimeType: "text/plain", buffer: Buffer.from("Accuracy was 87 percent on the test split.") },
+  ]);
+  await find(".project-entry").nth(4).waitFor();
+  for (const index of [0, 1, 2]) await find(".project-entry input").nth(index).uncheck();
+  await ask("对比两篇的 accuracy、数据集和实验结果，并给出研究方向");
+  const updated = find(".research-plan").last();
+  await updated.locator("summary").click();
+  await updated.locator(".plan-gaps").waitFor();
+  assert.equal(await updated.locator("[data-tool=supplement_search].succeeded").count(), 2);
+  assert.equal(await updated.locator("[data-tool=extract_experiment]").count(), 0);
+  assert.equal(await updated.locator("[data-tool=analyze_document].succeeded").count(), 2);
+  assert.equal(await updated.locator(".run-step.waiting").count(), 0);
+  assert.match(await updated.innerText(), /划分不同/);
+  await updated.scrollIntoViewIfNeeded();
+  assert.ok(await updated.locator("progress").evaluate(el => el.value === el.max));
+  // Let the progress fill transition settle in the documentation screenshot.
+  if (process.env.WEB_TEST_OUTPUT) await page.waitForTimeout(230);
+  await capture("research-supplement");
+  await page.setViewportSize({width:390,height:844});
+  await updated.scrollIntoViewIfNeeded();
+  assert.ok(await updated.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  await capture("research-mobile");
+  await page.setViewportSize({width:1500,height:900});
+  console.log("PASS adaptive plan, supplementary searches, splits, evidence gaps and mobile progress");
+  assert.match(await find("article.assistant .answer-text").innerText(), /D1 报告 78%.*D2 报告 87%/s);
+  await find(".session-select").selectOption(session);
+  await find(".comparison-table").nth(2).waitFor();
+  assert.equal(await find(".project-entry input:checked").count(), 3);
+  await checkMemories(page, capture);
+  if (process.env.WEB_TEST_RECOVERY) await checkRecovery(page, capture);
+  await find("#research-project").selectOption("");
+  await find(".project-scope").waitFor({state:"detached"});
+  if (process.env.WEB_TEST_RECOVERY) await checkCursorReconnect(page);
+  await find(".lang-switch").click();
+  console.log("PASS project selection, source switches, follow-ups, history restore, mobile citation");
 }
 
 async function paint(page) {
@@ -171,9 +392,40 @@ async function checkSettingsAndSearch(page, capture) {
   await find(".settings-state.idle").waitFor();
   assert.match(await find(".model-button").innerText(), /fallback/i);
   await capture("reset-model");
+  const remember = find(".privacy-banner input");
+  const stored = () => page.evaluate(() => localStorage.getItem("qaagent.llmConfig.v1"));
+  await provider.selectOption("custom_openai");
+  await find(".settings-body select").last().selectOption("__custom_model__");
+  const model = page.getByLabel("Model ID", { exact: true });
+  const endpoint = page.getByLabel("Base URL", { exact: true });
+  await model.fill("demo-custom");
+  await endpoint.fill("https://example.invalid/v1");
+  await key.fill("custom-placeholder");
+  assert.ok(!(await stored()).includes("custom-placeholder"));
+  await remember.check();
+  await page.reload({ waitUntil: "networkidle" });
+  assert.match(await find(".model-button").innerText(), /custom_openai\/demo-custom/);
+  await open();
+  assert.equal(await model.inputValue(), "demo-custom");
+  assert.equal(await endpoint.inputValue(), "https://example.invalid/v1");
+  assert.equal(await key.getAttribute("type"), "password");
+  assert.equal(await key.inputValue(), "custom-placeholder");
+  assert.ok(await remember.isChecked());
+  await remember.uncheck();
+  assert.ok(!(await stored()).includes("custom-placeholder"));
+  await page.reload({ waitUntil: "networkidle" });
+  await open();
+  assert.equal(await model.inputValue(), "demo-custom");
+  assert.equal(await key.inputValue(), "");
+  await remember.check();
+  await key.fill("custom-placeholder");
   await provider.selectOption("openai");
+  assert.equal(await key.inputValue(), "");
+  assert.ok(!await remember.isChecked());
+  assert.ok(!(await stored()).includes("custom-placeholder"));
+  console.log("PASS custom model reload, opt-in key persistence, removal and provider isolation");
   await key.fill("demo-placeholder");
-  assert.ok(!await page.evaluate(() => localStorage.getItem("qaagent.llmConfig.v1").includes("demo-placeholder")));
+  assert.ok(!(await stored()).includes("demo-placeholder"));
   await reveal.click();
   assert.equal(await key.getAttribute("type"), "text");
   await page.keyboard.press("Escape");
@@ -196,7 +448,9 @@ async function checkSettingsAndSearch(page, capture) {
   assert.match(await find(".test-result-banner").innerText(), /current/);
   assert.match(await find(".notice-pill").innerText(), /current/);
   await reveal.click();
+  await remember.check();
   await find(".settings-actions .secondary-button").click();
+  assert.equal(await stored(), null);
   assert.equal(await key.getAttribute("type"), "password");
   await page.keyboard.press("Escape");
   console.log("PASS language persistence, model reset, secret masking, stale connection results");
@@ -250,8 +504,9 @@ async function checkSettingsAndSearch(page, capture) {
     void browser.close();
   }, 90000);
   try {
-    await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle" });
+    await page.goto(process.env.WEB_TEST_URL || "http://127.0.0.1:3000", { waitUntil: "networkidle" });
     await checkWorkspace(page, capture);
+    await checkProjects(page, capture);
     await checkSettingsAndSearch(page, capture);
     assert.deepEqual(errors, []);
     console.log("PASS no page errors or unexpected downloads");
@@ -263,3 +518,166 @@ async function checkSettingsAndSearch(page, capture) {
     await browser.close();
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+async function checkMemories(page, capture) {
+  const panel = page.locator("dialog.memory-panel");
+  const button = (name, root = panel) => root.getByRole("button", { name, exact: true });
+  const memory = text => panel.locator("section").filter({hasText:text}).first();
+  const open = () => page.locator(".memory-open").click();
+  const close = async () => {
+    await panel.locator(".memory-close").click();
+    await panel.waitFor({state:"detached"});
+  };
+  const ask = async (question, expected) => {
+    await page.locator(".new-chat-btn").click();
+    await page.locator(".composer-input").fill(question);
+    await page.locator(".send-button").click();
+    await page.locator("article.assistant .answer-text").filter({hasText:expected}).waitFor();
+    await page.locator(".memory-open:enabled").waitFor();
+  };
+  await page.locator(".memory-note").first().click();
+  await panel.locator("textarea").fill("核对数据集拆分后再比较精度");
+  await button("保存").click();
+  await memory("核对数据集拆分").getByText(/\d+ 条引用/).waitFor();
+  await close();
+  await ask("我的研究方向是稀疏融合。", "待确认 1");
+  await page.locator(".memory-summary").click();
+  await button("确认使用",memory("稀疏融合")).click();
+  await memory("稀疏融合").getByText("已生效").waitFor();
+  await memory("metrics-a").locator(".memory-source button").first().click();
+  await panel.locator(".memory-source div button").first().waitFor();
+  await capture("memory-panel");
+  const link = panel.locator(".inline-citation-btn").first();
+  const target = await link.getAttribute("data-source");
+  assert.ok(target);
+  await link.click();
+  await panel.waitFor({state:"detached"});
+  await page.waitForFunction(id => document.querySelector(".reader-preview-bar select").value === id, target);
+  await page.locator(".struct-line-row.highlighted").first().waitFor();
+  await ask("我的研究方向是什么？", "稀疏融合");
+  await open();
+  await button("修改",memory("稀疏融合")).click();
+  await panel.locator("textarea").fill("多模态学习");
+  await button("保存").click();
+  await memory("多模态学习").waitFor();
+  await button("个人 · 跨项目").click();
+  await panel.getByText(/暂无记忆/).waitFor();
+  await button("新增记忆").click();
+  await panel.locator("textarea").fill("优先使用 PyTorch");
+  await button("保存").click();
+  await memory("PyTorch").waitFor();
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  await capture("memory-mobile");
+  await page.setViewportSize({width:1500,height:900});
+  await close();
+  await ask("我的技术偏好是什么？", "PyTorch");
+  await ask("我的研究方向是什么？", "多模态学习");
+  await open();
+  await button("删除",memory("多模态学习")).click();
+  await button("确认删除").click();
+  await memory("多模态学习").waitFor({state:"detached"});
+  await panel.locator("input[type=checkbox]").uncheck();
+  await close();
+  await ask("我的技术偏好是什么？", "长期记忆已关闭");
+  await open();
+  await panel.locator("input[type=checkbox]").check();
+  await close();
+  await ask("我的研究方向是什么？", "没有符合条件");
+  console.log("PASS scoped memory, source, confirmation, new chats, personal preferences, edits, deletion, opt-out");
+}
+
+// With scripts/recovery_fixture.py, delay only the final verification of a real run.
+async function checkRecovery(page, capture) {
+  const find = selector => page.locator(selector);
+  const submissions = [];
+  const subscriptions = [];
+  const track = request => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith("/chat/stream")) submissions.push(url);
+    if (url.pathname.endsWith("/events")) subscriptions.push(url.pathname);
+  };
+  page.on("request", track);
+  const start = async () => {
+    await find(".new-chat-btn:enabled").click();
+    await find(".composer-input").fill("对比论文的 retrieval precision 和实验结果 checkpointprobe");
+    await find(".send-button").click();
+    await find(".run-step.running[data-tool=verify_citations]").waitFor();
+  };
+  await start();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await find(".run-step.running[data-tool=verify_citations]").waitFor();
+  const original = await find(".session-select").inputValue();
+  assert.ok(original);
+  await find(".run-toggle").click();
+  await find(".run-recovery").filter({hasText:"已暂停"}).waitFor();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await find(".run-recovery").filter({hasText:"已暂停"}).waitFor();
+  assert.equal(await find(".session-select").inputValue(), original);
+  assert.equal(await find(".run-step.running").count(), 0);
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await find(".agent-composer").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  await capture("research-paused");
+  await find(".run-toggle:enabled").click();
+  await find(".composer-input:enabled").waitFor();
+  await find(".comparison-table").waitFor();
+  assert.match(await find(".run-recovery").innerText(), /复用 [1-9]/);
+  assert.equal(await find("article.user").count(), 1);
+  assert.equal(await find("article.assistant").count(), 1);
+  assert.equal(submissions.length, 1);
+  assert.equal(subscriptions.length, 3);
+  assert.equal(new Set(subscriptions).size, 1);
+  await page.setViewportSize({width:1500,height:900});
+  await capture("research-recovered");
+  await start();
+  await find(".agent-composer .danger-button").click();
+  await find(".composer-input:enabled").waitFor();
+  await page.reload({waitUntil:"networkidle"});
+  await find("article.assistant .answer-text").waitFor();
+  assert.equal(await find(".run-toggle").count(), 0);
+  assert.equal(await find(".comparison-table").count(), 0);
+  page.off("request",track);
+  console.log("PASS live and paused reload, checkpoint resume, single submission, explicit cancellation");
+}
+
+async function checkCursorReconnect(page) {
+  const find = selector => page.locator(selector);
+  await find(".agent-composer input[type=file]").setInputFiles({
+    name: "resume-probe.txt", mimeType: "text/plain", buffer: Buffer.from("The retrieval precision was 86 percent.")
+  });
+  await find(".starter-chip").first().waitFor();
+  // Drop a real POST stream after the first committed frame. No fabricated events.
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.fetch = async (...args) => {
+      if (!String(args[0]).includes("/chat/stream")) return original(...args);
+      window.fetch = original;
+      const response = await original(...args);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (!buffer.includes("\n\n")) {
+        const {value, done} = await reader.read();
+        if (done) throw new Error("Missing first event");
+        buffer += decoder.decode(value, {stream:true});
+      }
+      await reader.cancel();
+      return new Response(buffer.slice(0,buffer.indexOf("\n\n")+2), {headers:response.headers});
+    };
+  });
+  const cursor = page.waitForRequest(request => {
+    const url = new URL(request.url());
+    return url.pathname.endsWith("/events") && url.searchParams.get("after") === "1";
+  });
+  await find(".composer-input").fill("What was the retrieval precision?");
+  await find(".send-button").click();
+  const request = await cursor;
+  const session = new URL(request.url()).searchParams.get("session_id");
+  await find(".composer-input:enabled").waitFor();
+  await find("article.assistant").filter({hasText:"86 percent"}).waitFor();
+  await page.reload({waitUntil:"networkidle"});
+  assert.equal(await find(".session-select").inputValue(), session);
+  assert.equal(await find("article.user").count(), 1);
+  assert.equal(await find("article.assistant").count(), 1);
+  console.log("PASS automatic cursor reconnect after disconnect and single-document session reload");
+}

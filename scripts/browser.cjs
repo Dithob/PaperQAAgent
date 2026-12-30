@@ -72,12 +72,40 @@ async function walkthrough(browser, locale) {
       const b = await bar.boundingBox();
       await page.mouse.move(b.x + b.width / 2, b.y + 25);
       await page.mouse.down();
-      await page.mouse.move(b.x + 70, b.y + 25,{steps:8});
+      await page.mouse.move(b.x - (pane === "PDF reader" ? 110 : 32), b.y + 25, {steps:8});
       await page.mouse.up();
       assert(Math.abs((await bar.boundingBox()).x - b.x)>10, pane);
     }
+    for (const [file, question, anchor, selector, value, screenshot] of [
+      ["technical-brief.docx", "What was the DOCX recall and median parse time?", "¶7",
+        "#doc-block-7.highlighted .struct-table", "42 ms", "08-word"],
+      ["experiment-notes.md", "How far did unverified claims fall?", "L7-10",
+        "#doc-line-10.highlighted", "2.4 percent", "09-markdown"],
+      ["harvest-log.txt", "How many crates were in the orchard harvest?", "L1-3",
+        "#doc-line-2.highlighted", "310 crates", null]
+    ]) {
+      if (screenshot === "09-markdown") {
+        await page.locator(".theme-switch").click();
+        await page.locator('html[data-theme="obsidian"]').waitFor();
+      }
+      await page.locator('.agent-composer input[type=file]').setInputFiles(path.join(root, "examples/papers", file));
+      await page.locator(".starter-chip").first().waitFor();
+      await page.locator(".composer-input").fill(question);
+      await page.locator(".send-button").click();
+      await page.locator("article.assistant .inline-citation-btn").filter({hasText:anchor}).first().click();
+      const highlighted = page.locator(selector);
+      await highlighted.waitFor();
+      assert.ok((await highlighted.innerText()).includes(value));
+      await page.locator(".anchor-map-item").filter({hasText:anchor}).first().click();
+      await highlighted.waitFor();
+      if (screenshot) {
+        await page.locator(".session-select").waitFor();
+        await highlighted.scrollIntoViewIfNeeded();
+        await capture(screenshot);
+      }
+    }
     assert.deepEqual(errors, []);
-    console.log("PASS", locale, "upload, PDF canvas, SSE, page 2, highlight, repeat navigation, both panels, settings, mobile");
+    console.log("PASS", locale, "upload, PDF canvas, SSE, page 2, highlight, repeat navigation, both panels, settings, mobile, Word table, Markdown, TXT, theme");
   } finally { await page.context().close(); }
 }
 

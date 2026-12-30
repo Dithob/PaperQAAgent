@@ -2,12 +2,21 @@ import type {
   AgentChatEvent,
   AgentChatRequest,
   AgentSession,
+  RunScope,
+  RunTarget,
+  RunSummary,
   ChatMessage,
   LLMConfig,
+  MemoryItem,
+  MemoryDraft,
+  MemoryScope,
+  MemorySourceRef,
   LLMProviderTemplate,
   LLMTestResponse,
   PaperDetail,
   PaperSearchResult,
+  ProjectDocument,
+  ResearchProject,
   SearchPayload
 } from "./types";
 
@@ -98,6 +107,34 @@ export async function streamAgentChat(
     }),
     signal
   });
+  return readAgentEvents(response, onEvent);
+}
+
+const runsUrl = API_URL + "/api/agent/runs/";
+
+export async function latestRun(scope: RunScope) {
+  return parseJson<RunSummary | null>(await fetch(runsUrl + "latest?" + new URLSearchParams(scope), { cache: "no-store" }));
+}
+
+export async function subscribeRun(
+  { run_id, ...scope }: RunTarget, onEvent: (event: AgentChatEvent) => void, signal: AbortSignal, after = 0
+) {
+  const query = new URLSearchParams({ ...scope, after: String(after) });
+  const response = await fetch(runsUrl + run_id + "/events?" + query, { signal, cache: "no-store" });
+  return readAgentEvents(response, onEvent);
+}
+
+export async function controlRun(
+  { run_id, ...scope }: RunTarget, action: "pause" | "resume" | "cancel", config?: LLMConfig | null
+) {
+  return parseJson<RunSummary>(await fetch(runsUrl + run_id + "/" + action + "?" + new URLSearchParams(scope), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: action === "resume" && config ? JSON.stringify(config) : undefined,
+  }));
+}
+
+async function readAgentEvents(response: Response, onEvent: (event: AgentChatEvent) => void) {
   if (!response.ok || !response.body) {
     const detail = await response.text().catch(() => response.statusText);
     throw new Error(detail || response.statusText);
@@ -106,34 +143,67 @@ export async function streamAgentChat(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const parts = buffer.split("\n\n");
-    buffer = parts.pop() || "";
-    for (const part of parts) {
-      const event = parseSseEvent(part);
-      if (event) onEvent(event);
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      const parts = buffer.split(/\r?\n\r?\n/);
+      buffer = done ? "" : parts.pop() || "";
+      for (const part of parts) {
+        const event = parseSseEvent(part);
+        if (!event) continue;
+        onEvent(event);
+        if (["final", "error", "paused", "cancelled"].includes(event.event)) return;
+      }
+      if (done) throw new Error("Agent stream closed before a final answer.");
     }
-  }
-  if (buffer.trim()) {
-    const event = parseSseEvent(buffer);
-    if (event) onEvent(event);
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
   }
 }
 
-export async function listAgentSessions(paperId: string): Promise<AgentSession[]> {
-  const response = await fetch(`${API_URL}/api/agent/sessions?paper_id=${encodeURIComponent(paperId)}`);
+export async function listProjects() {
+  return parseJson<ResearchProject[]>(await fetch(API_URL + "/api/projects"));
+}
+
+export async function createProject(name: string) {
+  return parseJson<ResearchProject>(await fetch(API_URL + "/api/projects", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({name}),
+  }));
+}
+
+export async function listDocuments(projectId?: string) {
+  const path = projectId ? "/api/projects/" + projectId + "/documents" : "/api/papers";
+  return parseJson<ProjectDocument[]>(await fetch(API_URL + path));
+}
+
+export async function addDocuments(projectId: string, ids: string[]) {
+  return parseJson<ProjectDocument[]>(await fetch(API_URL + "/api/projects/" + projectId + "/documents", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({document_ids: ids}),
+  }));
+}
+
+export async function projectSource(projectId: string, documentId: string, chunkId?: string) {
+  const response = await fetch(API_URL + "/api/projects/" + projectId + "/documents/" + documentId +
+    (chunkId ? "?chunk_id=" + encodeURIComponent(chunkId) : ""));
+  return hydratePaperDetail(await parseJson<PaperDetail>(response));
+}
+
+export async function listAgentSessions(paperId: string, project = false): Promise<AgentSession[]> {
+  const response = await fetch(project ? API_URL + "/api/projects/" + paperId + "/sessions" : `${API_URL}/api/agent/sessions?paper_id=${encodeURIComponent(paperId)}`);
   return parseJson<AgentSession[]>(response);
 }
 
-export async function listAgentMessages(sessionId: string, paperId: string): Promise<ChatMessage[]> {
+export async function listAgentMessages(sessionId: string, paperId: string, project = false): Promise<ChatMessage[]> {
   const response = await fetch(
-    `${API_URL}/api/agent/sessions/${sessionId}/messages?paper_id=${encodeURIComponent(paperId)}`
+    project ? API_URL + "/api/projects/" + paperId + "/sessions/" + sessionId + "/messages" : `${API_URL}/api/agent/sessions/${sessionId}/messages?paper_id=${encodeURIComponent(paperId)}`
   );
   const payload = await parseJson<Array<ChatMessage & { citations?: unknown }>>(response);
   return payload.map((message) => ({
+    document_ids: message.document_ids,
+    target_ids: message.target_ids,
+    id: message.id,
     role: message.role,
     content: message.content,
     citations: Array.isArray(message.citations) ? message.citations as never : []
@@ -171,11 +241,40 @@ export function hydratePaperDetail(paper: PaperDetail): PaperDetail {
 }
 
 function parseSseEvent(raw: string): AgentChatEvent | null {
-  const dataLine = raw.split("\n").find((line) => line.startsWith("data: "));
+  const dataLine = raw.split("\n").find((line) => line.startsWith("data:"));
   if (!dataLine) return null;
   try {
-    return JSON.parse(dataLine.slice(6)) as AgentChatEvent;
+    return JSON.parse(dataLine.slice(5)) as AgentChatEvent;
   } catch {
     return null;
   }
+}
+
+function memoryUrl(scope: MemoryScope, id?: string) {
+  const url = new URL(API_URL + "/api/memories" + (id ? "/" + id : ""), window.location.origin);
+  if (scope.project_id) url.searchParams.set("project_id", scope.project_id);
+  if (scope.paper_id) url.searchParams.set("paper_id", scope.paper_id);
+  return url;
+}
+
+export async function listMemories(scope: MemoryScope) {
+  return parseJson<MemoryItem[]>(await fetch(memoryUrl(scope), { cache: "no-store" }));
+}
+
+export async function createMemory(scope: MemoryScope, data: MemoryDraft, source?: MemorySourceRef) {
+  return parseJson<MemoryItem>(await fetch(memoryUrl({}), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...scope, ...data, ...source }),
+  }));
+}
+
+export async function updateMemory(scope: MemoryScope, id: string, data: MemoryDraft | { status: "active" }) {
+  return parseJson<MemoryItem>(await fetch(memoryUrl(scope, id), {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
+  }));
+}
+
+export async function deleteMemory(scope: MemoryScope, id: string) {
+  const response = await fetch(memoryUrl(scope, id), { method: "DELETE" });
+  if (!response.ok) await parseJson(response);
 }
